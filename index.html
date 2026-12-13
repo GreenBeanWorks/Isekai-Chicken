@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>이세계에서 치킨팝니다</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Jua&display=swap');
+:root{--gold:#e8c987;--gold-light:#fff0c8;--ink:#291b16;--wine:#3c211a;--cream:#fff2d9}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#211711;color:var(--cream);font-family:'Gowun Batang',serif}
+.screen{position:absolute;inset:0;overflow:hidden}
+.hidden{display:none!important}
+
+/* 독립된 판타지 세계 로딩 화면 — 치킨집 주방 화면과 별도 장면 */
+#loading-screen{z-index:20;display:flex;align-items:center;justify-content:center;background:#1c1a2b;transition:opacity 1.45s ease,filter 1.45s ease;overflow:hidden}
+#loading-bg{position:absolute;inset:0;background-image:linear-gradient(180deg,#17152a30 0%,#1b18254a 45%,#160f1c9c 100%),url("./asset_01.png");background-size:cover;background-position:center 48%;transform:scale(1.025);animation:landscapeDrift 18s ease-in-out infinite alternate}
+#loading-screen:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 25%,#110e1a66 100%)}
+#loading-core{position:relative;z-index:2;width:min(78vw,520px);display:flex;flex-direction:column;align-items:center;gap:22px;margin-top:20vh}
+#loading-orbit{width:64px;height:64px;border:1px solid #f5dca0aa;border-radius:50%;position:relative;display:grid;place-items:center;box-shadow:0 0 24px #ffe4a844,inset 0 0 18px #ffe4a822;animation:orbitPulse 2.4s ease-in-out infinite}
+#loading-orbit:before,#loading-orbit:after{content:"";position:absolute;border:1px solid #f5dca088;border-radius:50%;inset:8px;transform:rotate(45deg) scaleX(1.65)}
+#loading-orbit:after{inset:-8px;transform:rotate(-35deg) scaleX(.42)}
+#loading-star{color:#fff0c6;font-size:22px;text-shadow:0 0 14px #ffe5a5}
+#loading-track{width:100%;height:5px;background:#241b29a8;border:1px solid #f1d89a88;box-shadow:0 0 16px #1c101c77;position:relative;overflow:hidden}
+#loading-fill{height:100%;width:0;background:linear-gradient(90deg,#b88648,#fff0bf,#d8a95d);box-shadow:0 0 13px #ffe4a5;transition:width .12s linear}
+#loading-caption{min-height:26px;text-align:center;color:#fff0cf;font-size:clamp(14px,3.8vw,18px);letter-spacing:.04em;text-shadow:0 2px 8px #20101d,0 0 14px #22111d;opacity:1;transition:opacity .22s ease}
+@keyframes orbitPulse{0%,100%{transform:scale(.96);opacity:.8}50%{transform:scale(1.06);opacity:1}}
+@keyframes landscapeDrift{from{transform:scale(1.025) translate3d(0,0,0)}to{transform:scale(1.09) translate3d(-1%,.6%,0)}}
+
+/* 로딩 종료 후 표시되는 별도의 치킨집 장면 */
+#shop-screen{z-index:1;background:#392719;opacity:0;transition:opacity 1.6s ease}
+#shop-screen.arriving{opacity:1}
+#shop-bg{position:absolute;z-index:0;display:block;inset:0;width:100%;height:100%;background-image:linear-gradient(180deg,#180e0a20 0%,transparent 35%,#170d0bdc 100%),url("./asset_02.png");background-size:cover;background-position:center center}
+#shop-vignette{position:absolute;z-index:1;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 32%,#140b08a0 100%);pointer-events:none}
+#character{transition:opacity .28s ease-in-out;position:absolute;z-index:2;left:50%;bottom:clamp(78px,12vh,118px);height:min(76vh,850px);height:min(76dvh,850px);max-height:calc(100% - 75px);max-width:100vw;width:auto;object-fit:contain;object-position:center bottom;transform:translateX(-50%);filter:drop-shadow(0 7px 12px #2a160d55);pointer-events:none;user-select:none;-webkit-user-drag:none;transform-origin:50% 85%;will-change:transform}
+#restart{position:absolute;top:calc(14px + env(safe-area-inset-top));right:13px;z-index:6;border:1px solid #d6b36f88;border-radius:18px;padding:6px 11px;background:#241710b8;color:#f6dfad;font:11px 'Gowun Batang',serif}
+#dialogue-area{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:0 max(13px,env(safe-area-inset-right)) calc(13px + env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left));z-index:5}
+#dialogue{position:relative;max-width:960px;min-height:150px;margin:0 auto;padding:24px 28px 25px;background:linear-gradient(145deg,#3b241df5,#241611f7);border:1px solid #d1a75f;outline:1px solid #ffe5a888;outline-offset:3px;box-shadow:0 8px 28px #160b09b8,inset 0 0 0 1px #ffe5a833;cursor:pointer;user-select:none}
+#dialogue:before,#dialogue:after{content:'❖';position:absolute;color:#f4d48f;font-size:16px;top:8px}
+#dialogue:before{left:10px}#dialogue:after{right:10px}
+#inner-corners{position:absolute;inset:7px;border:1px solid #d6a65b44;pointer-events:none}
+#speaker{
+ position:relative;display:inline-flex;align-items:center;gap:9px;
+ margin-top:-43px;margin-bottom:13px;padding:8px 21px 8px 15px;
+ color:#fff0cf;font-family:'Jua',sans-serif;font-size:16px;letter-spacing:.045em;
+ background:linear-gradient(115deg,rgba(43,29,26,.98),rgba(77,48,34,.96) 58%,rgba(42,29,27,.98));
+ border:1px solid #d9b775;border-radius:5px 15px 5px 15px;
+ box-shadow:0 3px 12px #10080588,inset 0 0 0 1px #fff0c51c,inset 0 -8px 16px #120b092e;
+ text-shadow:0 1px 3px #160b08;
+}
+#speaker:before{
+ content:'✦';display:inline-block;color:#f4d48f;font-size:13px;
+ text-shadow:0 0 8px #f5d58c88;
+}
+#speaker:after{
+ content:'';position:absolute;right:7px;top:6px;width:5px;height:5px;
+ border-top:1px solid #f1d49a;border-right:1px solid #f1d49a;opacity:.85;
+}
+#line{position:relative;min-height:54px;font-size:clamp(16px,2.2vw,20px);line-height:1.8;color:#fff2d8;text-shadow:0 1px 2px #100805;white-space:pre-line}
+#hint{position:absolute;right:22px;bottom:10px;font-size:10px;letter-spacing:1.2px;color:#dcb875;animation:pulse 1.35s infinite}
+#dialogue-progress{position:absolute;top:0;left:0;height:2px;background:linear-gradient(90deg,#b77a36,#ffe5a5);width:0;transition:width .25s}
+@keyframes pulse{50%{opacity:.35}}
+#character.motion-a{animation:reactA .62s cubic-bezier(.2,.8,.25,1)}
+#character.motion-b{animation:reactB .68s cubic-bezier(.2,.8,.25,1)}
+#character.motion-c{animation:reactC .72s cubic-bezier(.2,.8,.25,1)}
+#character.motion-d{animation:reactD .64s cubic-bezier(.2,.8,.25,1)}
+@keyframes reactA{0%{transform:translateX(-50%) translateY(0) scale(1)}35%{transform:translateX(-50%) translateY(-13px) scale(1.012) rotate(-1deg)}70%{transform:translateX(-50%) translateY(2px) scale(.998) rotate(.35deg)}100%{transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes reactB{0%{transform:translateX(-50%) rotate(0)}28%{transform:translateX(-50%) rotate(1.35deg) translateY(-5px)}58%{transform:translateX(-50%) rotate(-.8deg) translateY(1px)}100%{transform:translateX(-50%) rotate(0) translateY(0)}}
+@keyframes reactC{0%{transform:translateX(-50%) scale(1)}30%{transform:translateX(-50%) scale(1.025) translateY(-7px)}62%{transform:translateX(-50%) scale(.995) translateY(1px)}100%{transform:translateX(-50%) scale(1)}}
+@keyframes reactD{0%{transform:translateX(-50%) translateY(0) rotate(0)}25%{transform:translateX(-50%) translateY(-8px) rotate(-1.2deg)}55%{transform:translateX(-50%) translateY(1px) rotate(.8deg)}100%{transform:translateX(-50%) translateY(0) rotate(0)}}
+@media(min-width:850px){#character{height:88vh;height:88dvh;bottom:100px}#dialogue{min-height:160px;padding:27px 36px}#dialogue-area{padding-bottom:25px}}
+@media(max-height:600px){#character{height:70vh;height:70dvh;bottom:82px}#dialogue{min-height:108px;padding:15px 20px}#speaker{margin-top:-31px;margin-bottom:7px;padding:6px 17px 6px 12px;font-size:14px}#line{min-height:36px;font-size:15px}#hint{bottom:7px}}
+@media(max-width:600px){#shop-bg{background-position:54% center}#character{height:70dvh;bottom:82px;max-width:105vw}#dialogue{min-height:135px;padding:20px 18px 22px}#line{font-size:16px}#loading-bg{background-position:center center}#loading-core{width:76vw;margin-top:12vh;gap:19px}}
+@media(prefers-reduced-motion:reduce){#character.motion-a,#character.motion-b,#character.motion-c,#character.motion-d{animation:none}#loading-bg,#loading-orbit{animation:none}}
+
+/* Shimmering magical page transition */
+#magic-shimmer{position:absolute;inset:-15%;z-index:4;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse at 50% 52%,#fff8d8 0%,#ffe7a9a8 8%,#e9bd6d55 24%,transparent 58%);
+ transform:scale(.35) rotate(-12deg);filter:blur(16px)}
+#loading-screen.spell-transition #magic-shimmer{animation:shimmerSweep 1.65s cubic-bezier(.18,.72,.2,1) forwards}
+#loading-screen.spell-transition #loading-bg{animation:worldDissolve 1.55s ease forwards}
+#loading-screen.spell-transition #loading-core{animation:coreFloatAway .8s ease forwards}
+#loading-screen.spell-transition{opacity:0;filter:brightness(1.65) saturate(1.2)}
+.sparkle{position:absolute;z-index:5;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#fff4c9;
+ box-shadow:0 0 7px 2px #fff0b9,0 0 18px 5px #e7bd6c;opacity:0;pointer-events:none}
+#loading-screen.spell-transition .sparkle{animation:sparkleRise var(--dur) ease-out var(--delay) forwards}
+@keyframes shimmerSweep{
+ 0%{opacity:0;transform:scale(.25) rotate(-12deg);filter:blur(24px)}
+ 35%{opacity:.95;transform:scale(1.05) rotate(5deg);filter:blur(13px)}
+ 68%{opacity:.72;transform:scale(1.55) rotate(18deg);filter:blur(20px)}
+ 100%{opacity:0;transform:scale(2.3) rotate(28deg);filter:blur(34px)}
+}
+@keyframes worldDissolve{
+ 0%{filter:brightness(1);transform:scale(1.025)}
+ 45%{filter:brightness(1.28) saturate(1.2);transform:scale(1.07)}
+ 100%{filter:brightness(1.8) blur(10px);transform:scale(1.13);opacity:0}
+}
+@keyframes coreFloatAway{
+ 0%{opacity:1;transform:translateY(0) scale(1)}
+ 55%{opacity:.8;transform:translateY(-12px) scale(1.05)}
+ 100%{opacity:0;transform:translateY(-25px) scale(.92)}
+}
+@keyframes sparkleRise{
+ 0%{opacity:0;transform:translate3d(0,18px,0) scale(.25)}
+ 20%{opacity:1}
+ 100%{opacity:0;transform:translate3d(var(--dx),-110px,0) scale(1.25)}
+}
+
+
+/* Intro completion overlay */
+#launch-overlay{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+ background:rgba(17,12,12,.18);backdrop-filter:blur(0px);opacity:0;pointer-events:none;transition:opacity .8s ease,backdrop-filter .8s ease}
+#launch-overlay.show{opacity:1;pointer-events:auto;backdrop-filter:blur(9px);background:rgba(17,12,12,.42)}
+.launch-button{border:1px solid #e8c987;color:#fff1d1;background:linear-gradient(145deg,#573a2b,#2b1b18);
+ padding:18px 44px;border-radius:6px 22px 6px 22px;font:22px 'Jua',sans-serif;letter-spacing:.08em;
+ box-shadow:0 0 0 4px #d8b87528,0 12px 35px #10080699,inset 0 0 18px #f7d99a16;transform:translateY(18px) scale(.96);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#launch-overlay.show .launch-button{transform:translateY(0) scale(1)}
+.launch-button:before{content:"✦";color:#f4d48f;margin-right:13px}
+.launch-button:after{content:"✦";color:#f4d48f;margin-left:13px}
+
+/* Management game shell */
+#main-screen{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;background:#201610;color:#fff0d0;opacity:0;transition:opacity .65s ease}
+#main-screen.entered{opacity:1}
+#zone-view{position:relative;flex:1;min-height:0;overflow:auto;isolation:isolate}
+.zone-bg{position:fixed;inset:0 0 72px;z-index:-2;background-size:cover;background-position:center;transition:opacity .35s ease}
+.zone-bg:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#1b120b4a,#1a100bd9)}
+#zone-view:before{content:"";position:fixed;inset:0 0 72px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#24150b22,#1c100c99)}
+.zone-content{position:relative;max-width:1120px;margin:0 auto;padding:clamp(18px,3vw,34px);min-height:100%;padding-bottom:32px}
+.zone-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px}
+.zone-title{font:clamp(26px,4vw,36px) 'Jua',sans-serif;color:#ffebc1;text-shadow:0 3px 10px #170b08}
+.zone-subtitle{font-size:13px;color:#f3d8a6;margin-top:4px}
+.game-card{background:linear-gradient(145deg,#3a281feF,#201713f2);border:1px solid #d8b8759c;box-shadow:0 8px 24px #130b0888,inset 0 0 0 1px #f5dca51c;border-radius:15px}
+.codex-button{position:relative;display:flex;align-items:center;gap:8px;padding:10px 15px;background:linear-gradient(145deg,#60432d,#302018);border:1px solid #e5c27f;border-radius:7px 16px 7px 16px;color:#ffe9bd;font:16px 'Jua';box-shadow:0 4px 12px #130b0877}
+.codex-button .book-icon{font-size:20px}
+.notice-dot{position:absolute;right:-5px;top:-7px;width:18px;height:18px;display:none;align-items:center;justify-content:center;border-radius:50%;background:#c84432;color:white;font: bold 12px sans-serif;box-shadow:0 0 0 2px #f4dba7}
+.notice-dot.on{display:flex;animation:noticePulse 1.2s infinite}
+@keyframes noticePulse{50%{transform:scale(1.17);box-shadow:0 0 12px #ff7d52}}
+.kitchen-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.pot-card{position:relative;padding:22px 18px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:340px;text-align:center;overflow:visible}
+.cauldron{position:relative;width:min(100%,560px);height:auto;aspect-ratio:3/2;margin:8px auto 5px;left:50%;transform:translateX(-50%);
+ background:none;border:0;border-radius:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.cauldron-art{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 13px 16px #090605b8)}
+.pot-label{font:17px 'Jua';color:#f4d69b;white-space:nowrap}
+.pot-label{font:17px 'Jua';color:#f4d69b}
+.pot-status{font-size:12px;color:#d7bd91;margin-top:5px}
+.selected-ingredients{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;min-height:30px;margin:10px 0}
+.selected-pill{border:1px solid #d5b477;background:#60432c;color:#fff0d0;padding:6px 10px;border-radius:20px;font-size:12px}
+.ingredient-card{padding:16px}
+.section-label{font:19px 'Jua';color:#ffe6b1;margin:0 0 12px}
+.ingredient-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.ingredient-option{min-height:82px;padding:10px 6px;border:1px solid #b78e55;border-radius:10px;background:linear-gradient(145deg,#493326ed,#251a16f2);color:#fff0d6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:.16s}
+.ingredient-option .emoji{font-size:25px}
+.ingredient-option .iname{font-size:12px;text-align:center}
+.ingredient-option.selected{border:2px solid #f4d38c;background:linear-gradient(145deg,#78532e,#47301f);box-shadow:0 0 13px #f3ca6a55;transform:translateY(-2px)}
+.ingredient-option:disabled{opacity:.42;filter:grayscale(.5)}
+.cook-action{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:15px}
+.gold-button{padding:12px 25px;border:1px solid #f4d998;border-radius:6px 15px 6px 15px;background:linear-gradient(#e5c17e,#a9783c);color:#352015;font:18px 'Jua';box-shadow:0 4px 0 #694324}
+.gold-button:disabled{opacity:.45;filter:grayscale(.5);box-shadow:none;cursor:not-allowed}
+.ghost-button{padding:10px 17px;border:1px solid #b88e59;border-radius:8px;background:#2d211c;color:#f6dfb4}
+.office-grid,.warehouse-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.info-tile{padding:18px;min-height:120px}
+.info-tile .big{font:30px 'Jua';color:#ffdfa0;margin:8px 0}
+.info-tile p{font-size:13px;line-height:1.65;color:#e8d2ad;margin:0}
+.warehouse-item{padding:13px;display:flex;align-items:center;gap:12px}
+.warehouse-item .emoji{font-size:28px}
+.warehouse-item strong{display:block;font-size:13px}
+.warehouse-item small{color:#d4b98f}
+.bottom-nav{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);padding:7px max(10px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ background:linear-gradient(180deg,#35231b,#1d1411);border-top:1px solid #d5b06d;box-shadow:0 -7px 22px #0f0908aa;z-index:5}
+.zone-tab{border:0;background:transparent;color:#cdb48c;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:3px;font:15px 'Jua'}
+.zone-tab .zicon{font-size:22px}
+.zone-tab.active{color:#ffe4a6;text-shadow:0 0 12px #f2c66f}
+.zone-tab.active:after{content:"";width:26px;height:2px;background:#eac77d;border-radius:2px}
+.modal-backdrop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:#100b09b8;backdrop-filter:blur(7px)}
+.modal-panel{width:min(100%,620px);max-height:84vh;overflow:auto;padding:22px;background:linear-gradient(145deg,#3b281f,#201613);border:1px solid #dfbd7d;outline:1px solid #dfbd7d55;box-shadow:0 20px 55px #000b;border-radius:13px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.modal-title{font:24px 'Jua';color:#ffe5b0}
+.close-button{border:1px solid #b78f5c;border-radius:50%;width:34px;height:34px;background:#2a1c17;color:#ffe5c0;font-size:18px}
+.recipe-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.recipe-tile{padding:12px;border:1px solid #8f704c;border-radius:10px;background:#30211b}
+.recipe-tile.locked{opacity:.5}
+.recipe-tile .r-emoji{font-size:27px}
+.recipe-tile strong{display:block;font:15px 'Jua';margin:5px 0;color:#ffe5b5}
+.recipe-tile small{color:#cdb38b;font-size:11px;line-height:1.5}
+.result-food{font-size:64px;text-align:center;margin:12px}
+.result-message{text-align:center;color:#ffeac2;line-height:1.7}
+.result-message h3{font:25px 'Jua';color:#ffdf9a}
+.progress-track{height:9px;background:#1a120f;border:1px solid #ad8953;border-radius:10px;overflow:hidden;margin:10px 0 16px}
+.progress-fill{height:100%;background:linear-gradient(90deg,#b77b3c,#ffe6a4);transition:width .3s}
+@media(min-width:760px){
+ .kitchen-layout{grid-template-columns:minmax(0,1.05fr) minmax(340px,.95fr);align-items:stretch}
+ .pot-card{min-height:390px}
+ .ingredient-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .office-grid,.warehouse-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:420px){
+ .zone-content{padding:14px 12px 22px}
+ .zone-heading{margin-bottom:12px}
+ .zone-title{font-size:26px}
+ .ingredient-grid{gap:7px}
+ .ingredient-option{min-height:76px}
+ .ingredient-option .iname{font-size:11px}
+ .cauldron{height:155px;width:min(66vw,280px)}
+ .recipe-grid{grid-template-columns:1fr 1fr}
+ .modal-panel{padding:17px}
+}
+
+
+/* Mobile layout refinement: keep labels intact and avoid narrow word wrapping. */
+.kitchen-heading{display:block;min-width:0}
+.kitchen-heading .heading-main{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.kitchen-heading .zone-title{white-space:nowrap;flex:0 0 auto;font-size:clamp(25px,7vw,34px)}
+.kitchen-heading .codex-button{flex:0 0 auto;white-space:nowrap;min-width:94px;justify-content:center;padding:9px 12px;font-size:16px;gap:7px}
+.kitchen-heading .codex-button .book-icon{font-size:20px;line-height:1}
+.kitchen-heading .zone-subtitle{margin-top:10px;max-width:100%;word-break:keep-all;overflow-wrap:normal;line-height:1.55}
+.zone-heading{gap:10px}
+.pot-card{padding:clamp(14px,4vw,22px);min-width:0}
+.pot-status{white-space:nowrap;font-size:clamp(11px,3.2vw,14px)}
+.cook-action{width:100%;gap:9px;flex-wrap:nowrap}
+.cook-action .gold-button{min-width:0;white-space:nowrap;flex:1;padding:12px 10px;font-size:clamp(15px,4.2vw,18px)}
+.cook-action .ghost-button{white-space:nowrap;flex:0 0 auto;padding:11px 15px}
+.section-label{word-break:keep-all}
+.ingredient-option .iname{word-break:keep-all;line-height:1.3}
+.zone-title,.modal-title,.recipe-tile strong{word-break:keep-all}
+.zone-content{transition:opacity .28s ease,transform .38s cubic-bezier(.2,.75,.25,1),filter .3s ease}
+.zone-content.zone-leave{opacity:0;transform:translateY(13px) scale(.99);filter:blur(3px)}
+.zone-content.zone-enter{animation:zoneArrive .48s cubic-bezier(.18,.72,.25,1) both}
+@keyframes zoneArrive{from{opacity:0;transform:translateY(18px) scale(.985);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.zone-bg{transition:opacity .42s ease,filter .42s ease,transform .65s ease}
+.zone-bg.bg-shift{opacity:.15;filter:blur(8px);transform:scale(1.035)}
+.modal-backdrop{animation:modalFadeIn .24s ease both}
+.modal-panel{animation:modalRise .34s cubic-bezier(.18,.75,.25,1) both}
+.modal-backdrop.modal-closing{animation:modalFadeOut .2s ease both}
+.modal-backdrop.modal-closing .modal-panel{animation:modalDrop .2s ease both}
+@keyframes modalFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modalRise{from{opacity:0;transform:translateY(24px) scale(.965);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes modalFadeOut{to{opacity:0}}
+@keyframes modalDrop{to{opacity:0;transform:translateY(12px) scale(.98)}}
+@media(max-width:420px){
+ .kitchen-heading .zone-title{font-size:25px}
+ .kitchen-heading .codex-button{min-width:88px;padding:8px 10px;font-size:15px}
+ .kitchen-heading .zone-subtitle{font-size:13px}
+ .cauldron{width:min(94vw,420px);aspect-ratio:3/2}
+ .pot-label{font-size:15px}
+ .cook-action .gold-button{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){
+ .zone-content,.zone-bg,.modal-backdrop,.modal-panel{animation:none!important;transition:none!important}
+}
+
+
+/* Cauldron interaction and ingredient burst */
+.pot-card .cauldron{flex:0 0 auto;align-self:center}
+.pot-card.shake-soft .cauldron-art{animation:cauldronWobble .42s ease-in-out}
+.pot-card.shake-hard .cauldron-art{animation:cauldronRumble .92s cubic-bezier(.36,.07,.19,.97)}
+@keyframes cauldronWobble{
+ 0%,100%{transform:translateX(0) rotate(0)}
+ 18%{transform:translateX(-5px) rotate(-1.2deg)}
+ 38%{transform:translateX(5px) rotate(1.4deg)}
+ 58%{transform:translateX(-4px) rotate(-.9deg)}
+ 78%{transform:translateX(3px) rotate(.6deg)}
+}
+@keyframes cauldronRumble{
+ 0%,100%{transform:translateX(0) rotate(0) scale(1)}
+ 10%{transform:translateX(-8px) rotate(-2deg) scale(1.015)}
+ 20%{transform:translateX(8px) rotate(2.2deg) scale(1.02)}
+ 30%{transform:translateX(-9px) rotate(-2.5deg)}
+ 40%{transform:translateX(9px) rotate(2.4deg)}
+ 50%{transform:translateX(-7px) rotate(-1.8deg)}
+ 60%{transform:translateX(7px) rotate(1.8deg)}
+ 72%{transform:translateX(-4px) rotate(-.9deg)}
+ 86%{transform:translateX(3px) rotate(.5deg)}
+}
+.ingredient-burst{position:absolute;inset:0;z-index:12;overflow:visible;pointer-events:none}
+.ingredient-particle{position:absolute;left:var(--sx);top:var(--sy);font-size:var(--size);line-height:1;
+ filter:drop-shadow(0 3px 4px #130b08aa);opacity:0;
+ animation:ingredientPop var(--duration) cubic-bezier(.12,.72,.22,1) var(--delay) forwards}
+@keyframes ingredientPop{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.15) rotate(0deg)}
+ 12%{opacity:1}
+ 68%{opacity:1}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(var(--end-scale)) rotate(var(--rotation))}
+}
+@media(max-width:420px){
+ .pot-card{min-height:320px;padding:18px 12px}
+ .cauldron{width:100%;margin:7px auto 4px}
+}
+@media(prefers-reduced-motion:reduce){
+ .pot-card.shake-soft .cauldron-art,.pot-card.shake-hard .cauldron-art,.ingredient-particle{animation:none!important}
+}
+
+
+.ingredient-option{position:relative;overflow:hidden;isolation:isolate;min-height:112px;padding:8px 6px 9px}
+.ingredient-option:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#120d0870 0%,#17100bbd 70%,#17100bf2 100%)}
+.ingredient-option .ingredient-art{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center 42%;opacity:.92;transform:scale(1.02);transition:transform .22s ease,filter .22s ease}
+.ingredient-option .iname{position:relative;margin-top:auto;padding:5px 3px 1px;width:100%;font-size:12px;font-weight:700;color:#fff2d7;text-shadow:0 2px 5px #100805;white-space:nowrap;letter-spacing:-.04em}
+.ingredient-option.selected{border:2px solid #f4d38c;box-shadow:0 0 16px #f3ca6a88, inset 0 0 0 1px #fff4cc;transform:translateY(-3px)}
+.ingredient-option.selected .ingredient-art{transform:scale(1.12);filter:brightness(1.15) saturate(1.15)}
+.selected-pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pill-art{display:inline-block;width:24px;height:24px;border-radius:50%;background-size:cover;background-position:center;border:1px solid #e6c98e;box-shadow:0 1px 4px #0008}
+.ingredient-particle{position:absolute;left:var(--sx);top:var(--sy);width:var(--size);height:var(--size);line-height:1;opacity:0;animation:ingredientPop var(--duration) cubic-bezier(.12,.72,.22,1) var(--delay) forwards}
+.ingredient-particle img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;border:2px solid #f6d99b;box-shadow:0 3px 8px #130b08aa,0 0 12px #f8d58b66}
+@media(max-width:420px){.ingredient-option{min-height:96px}.ingredient-option .iname{font-size:11px}}
+
+
+.codex-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.codex-tile{display:flex;flex-direction:column;align-items:stretch;text-align:center;padding:7px;gap:7px;min-width:0;cursor:pointer}
+.codex-tile .recipe-art{width:100%;aspect-ratio:1/1;border-radius:8px;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;background-color:#211712;color:#d7b879;font:32px 'Jua';border:1px solid #b58b55;box-shadow:inset 0 0 18px #0b0706aa}
+.codex-tile strong{font:15px 'Jua';color:#ffe7b5;line-height:1.35;word-break:keep-all;min-height:2.7em;display:flex;align-items:center;justify-content:center}
+.codex-tile.locked{cursor:default;opacity:.48}
+.codex-tile.locked .recipe-art{background-image:linear-gradient(145deg,#49372c,#1b1411)!important}
+.detail-food-image{display:block;width:min(100%,390px);aspect-ratio:1/1;object-fit:cover;border-radius:12px;border:1px solid #d9b875;margin:0 auto 16px;box-shadow:0 8px 24px #10080599}
+.recipe-detail-copy{font-size:16px;line-height:1.9;letter-spacing:.015em;color:#f4e3c4;word-break:keep-all;padding:2px 3px 14px}.recipe-detail-copy p{margin:0 0 14px}.recipe-detail-copy p:last-child{margin-bottom:0}
+.recipe-detail-ingredients{font-size:12px;color:#d2b88e;border-top:1px solid #8e6b45;padding-top:12px}
+.result-food-image{display:block;width:min(78%,310px);aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin:12px auto 15px;border:1px solid #d9b875;box-shadow:0 8px 24px #10080599}
+@media(min-width:620px){.codex-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){.codex-grid{gap:8px}.codex-tile{padding:5px}.codex-tile strong{font-size:13px}.recipe-detail-copy{font-size:15px;line-height:1.85}.recipe-detail-copy p{margin-bottom:12px}}
+
+
+/* Match newly discovered chicken descriptions to the codex's readable paragraphs. */
+.result-message .recipe-detail-copy{
+  text-align:left;
+  white-space:pre-line;
+  word-break:keep-all;
+  line-height:1.95;
+  letter-spacing:.015em;
+  color:#f4e3c4;
+  font-size:15px;
+  padding:4px 3px 2px;
+}
+.result-message h3{
+  text-align:center;
+  margin:4px 0 10px;
+}
+
+
+/* Interactive office panorama */
+.office-explorer{width:100%;display:flex;flex-direction:column;gap:12px}
+.office-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.office-intro .zone-title{margin:0}
+.office-hint{font-size:12px;color:#e5c99b;line-height:1.5}
+.office-viewport{position:relative;width:100%;height:clamp(340px,58vh,620px);min-height:340px;overflow:hidden;border:1px solid #c49a5f;border-radius:14px;background:#170f0b;box-shadow:0 12px 30px #09060499;touch-action:none;cursor:grab;user-select:none}
+.office-viewport.dragging{cursor:grabbing}.office-viewport *{touch-action:none!important;-webkit-user-select:none;user-select:none}
+.office-world{transform:translate3d(0,0,0);backface-visibility:hidden;position:absolute;left:0;top:0;height:100%;width:auto;aspect-ratio:3/1;will-change:transform}
+.office-world>img{display:block;height:100%;width:100%;max-width:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.office-hotspot{position:absolute;transform:translate(-50%,-50%);width:clamp(42px,5vw,58px);height:clamp(42px,5vw,58px);border:1px solid #ffe2a9;background:#2c1b0dbb;color:#fff0c7;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 5px #f2c77825,0 0 20px #f2c77866;font-size:22px;cursor:pointer;transition:transform .18s,background .18s,box-shadow .18s;z-index:2}
+.office-hotspot:after{content:"";position:absolute;inset:-7px;border:1px solid #ffe2a977;border-radius:50%;animation:officePulse 2.3s ease-out infinite}
+.office-hotspot:hover,.office-hotspot:focus-visible{background:#8a5b26ee;transform:translate(-50%,-50%) scale(1.12);outline:none;box-shadow:0 0 0 7px #f2c77833,0 0 26px #ffd78c}
+.office-hotspot span{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);padding:4px 8px;border-radius:5px;background:#21150fe8;border:1px solid #b88d55;color:#ffe6b5;font:12px 'Jua';white-space:nowrap;pointer-events:none}
+@keyframes officePulse{0%{transform:scale(.82);opacity:.8}100%{transform:scale(1.45);opacity:0}}
+.office-pan-controls{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.office-pan-controls button{border:1px solid #a9804e;background:#302017;color:#f7dfb6;border-radius:8px;padding:8px 13px;font:14px 'Jua'}
+.office-pan-controls small{color:#d5b98d;font-size:11px}
+.office-object-modal{display:grid;grid-template-columns: minmax(0,1fr);gap:12px}
+.office-object-art{width:100%;max-height:230px;object-fit:cover;border-radius:9px;border:1px solid #a98251}
+.office-object-copy{color:#f1dfc2;font-size:14px;line-height:1.85;white-space:pre-line;word-break:keep-all}
+.office-object-copy p{margin:0 0 12px}
+.office-object-copy p:last-child{margin-bottom:0}
+.office-note{padding:10px 12px;border:1px solid #947044;border-radius:8px;background:#241812;color:#d9c09a;font-size:12px;line-height:1.6}
+@media(max-width:520px){
+ .office-viewport{height:clamp(350px,57vh,500px);min-height:350px;border-radius:10px}
+ .office-hotspot{width:43px;height:43px;font-size:19px}
+ .office-hotspot span{font-size:11px}
+ .office-pan-controls button{padding:8px 10px}
+}
+
+
+/* Interactive bookshelf and atlas */
+.office-library-layout{display:flex;flex-direction:column;gap:12px}
+.office-library-shelf{
+ display:flex;flex-direction:column;gap:7px;padding:15px 12px;
+ background:linear-gradient(180deg,#684329 0%,#3d2517 48%,#29180f 100%);
+ border:5px solid #8c5d32;border-radius:10px;
+ box-shadow:inset 0 0 18px #120905,0 5px 12px #160d08;
+}
+.office-book{
+ position:relative;width:100%;min-height:48px;height:48px;
+ border:1px solid #d4b06d;border-radius:5px 8px 8px 5px;
+ color:#f8e6bd;display:flex;flex-direction:row;align-items:center;
+ justify-content:flex-start;gap:12px;padding:5px 13px 5px 18px;
+ text-align:left;cursor:pointer;overflow:hidden;
+ box-shadow:inset 0 3px 4px #ffffff18,inset 0 -5px 7px #10080588,2px 4px 6px #120905;
+ transition:transform .18s,filter .18s;
+}
+.office-book:nth-child(odd){margin-left:0;width:98%}
+.office-book:nth-child(even){margin-left:2%;width:98%}
+.office-book:hover{transform:translateX(5px);filter:brightness(1.18)}
+.office-book:before{content:"";position:absolute;left:8px;top:5px;bottom:5px;border-left:2px solid #e8c98a77}
+.office-book:after{content:"";position:absolute;left:0;right:0;top:3px;height:1px;background:#fff2d044;box-shadow:0 38px #12090555}
+.office-book .book-mark{font-size:20px;min-width:24px;text-align:center;text-shadow:0 2px 3px #140b06}
+.office-book strong{font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.office-book small{
+ flex:0 0 auto;min-width:48px;text-align:center;font-size:10px;
+ color:#f0d8ad;background:#1d120d66;border:1px solid #e8c98a66;
+ border-radius:4px;padding:4px 7px;letter-spacing:.04em;
+}
+.book-1{background:linear-gradient(180deg,#a14b37,#68271f 48%,#3e1c18)}
+.book-2{background:linear-gradient(180deg,#527b95,#28465e 48%,#182b3c)}
+.book-3{background:linear-gradient(180deg,#7c914d,#43582b 48%,#26341d)}
+.book-4{background:linear-gradient(180deg,#8a6190,#55375e 48%,#3b233f)}
+.book-5{background:linear-gradient(180deg,#c18b42,#855a23 48%,#6b421a)}
+.book-6{background:linear-gradient(180deg,#77716a,#46413b 48%,#292929)}
+.book-7{background:linear-gradient(180deg,#a85c5e,#71383b 48%,#4c2527)}
+.book-8{background:linear-gradient(180deg,#609095,#345f64 48%,#213a40)}
+@media(max-width:560px){
+ .office-library-shelf{padding:11px 8px;gap:6px}
+ .office-book{height:45px;min-height:45px;padding:4px 8px 4px 15px;gap:8px}
+ .office-book .book-mark{font-size:17px;min-width:20px}
+ .office-book strong{font-size:11px}
+ .office-book small{min-width:42px;font-size:9px;padding:3px 5px}
+}
+.office-section-title{font-size:15px;color:#f1d6a7;margin:0 0 8px}
+.office-book-modal-art{width:100%;display:block;max-height:290px;object-fit:cover;border:1px solid #a77b48;border-radius:9px;margin-bottom:12px}
+.office-atlas{display:grid;grid-template-columns:1.2fr .8fr;gap:12px;align-items:stretch}
+.office-atlas-map{position:relative;min-height:270px;border:2px solid #b58b52;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#e4c995,#a57a43 72%,#5e4027)}
+.office-atlas-map:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#70502b22 1px,transparent 1px);background-size:9px 9px;opacity:.45}
+.atlas-continent{position:absolute;border:2px solid #7c572eaa;box-shadow:inset 0 0 16px #2d211766,0 3px 9px #24170d66;cursor:pointer;transition:filter .2s,transform .2s;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff2cf;text-shadow:0 2px 4px #24150b;font-size:11px;font-weight:bold;line-height:1.3;padding:4px}
+.atlas-continent:hover,.atlas-continent.selected{filter:brightness(1.25);transform:scale(1.06);outline:2px solid #ffe2a0;outline-offset:2px;z-index:2}
+.atlas-north{left:8%;top:8%;width:34%;height:27%;border-radius:48% 35% 55% 30%;background:linear-gradient(135deg,#c8d5cf,#66838c 45%,#425c6d)}
+.atlas-east{right:9%;top:12%;width:35%;height:32%;border-radius:36% 55% 35% 52%;background:linear-gradient(135deg,#8caa58,#426e39 55%,#25492c)}
+.atlas-west{left:12%;bottom:13%;width:36%;height:32%;border-radius:50% 32% 45% 38%;background:linear-gradient(135deg,#c28b4e,#94572e 60%,#613a26)}
+.atlas-south{right:9%;bottom:10%;width:33%;height:30%;border-radius:35% 45% 55% 35%;background:linear-gradient(135deg,#b6a1cf,#775e9a 55%,#473b70)}
+.office-continent-detail{border:1px solid #a77d4a;background:linear-gradient(145deg,#f4e2bd,#d8b77e);color:#3a2617;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.office-continent-detail h3{font-size:18px;margin:0;color:#59391d}
+.office-continent-detail p{font-size:13px;line-height:1.75;margin:0;white-space:pre-line;word-break:keep-all}
+.office-continent-art{width:100%;height:125px;object-fit:cover;border-radius:7px;border:1px solid #b28c5b;display:block}
+.office-atlas-caption{font-size:11px;color:#71502d;line-height:1.5}
+.office-modal-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.office-modal-tabs button{border:1px solid #a9814d;background:#3a2619;color:#f5dfb8;padding:7px 10px;border-radius:7px;font:12px 'Jua'}
+.office-modal-tabs button.active{background:#94632e;border-color:#f0c77d;color:#fff3d7}
+@media(max-width:560px){
+ .office-library-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
+ .office-book{min-height:112px}
+ .office-atlas{grid-template-columns:1fr}
+ .office-atlas-map{min-height:235px}
+}
+
+
+/* In-place office modal page transitions: keep the same frame mounted */
+.modal-panel.office-page-transition{transition:opacity .16s ease,transform .16s ease;opacity:1;transform:translateY(0)}
+.modal-panel.office-page-transition.is-leaving{opacity:0;transform:translateY(7px)}
+.office-atlas-shell{display:flex;flex-direction:column;gap:12px}
+.office-world-map-art{display:block;width:100%;max-height:350px;object-fit:contain;background:#21170f;border:1px solid #a77d4a;border-radius:9px}
+.office-atlas-intro{color:#f0dfc2;font-size:13px;line-height:1.65;margin:0}
+.office-atlas-category-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.office-atlas-category{border:1px solid #9c7548;background:linear-gradient(145deg,#422a1b,#24170f);color:#f5dfb8;border-radius:8px;padding:9px 5px;font:13px 'Jua';cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s}
+.office-atlas-category.active{background:linear-gradient(145deg,#a87537,#68421f);border-color:#f1cf8b;box-shadow:0 0 12px #e8b86a66}
+.office-continent-art{width:100%;height:auto;max-height:320px;object-fit:cover;display:block;border-radius:8px;border:1px solid #b28c5b}
+.office-continent-detail{border:1px solid #a77d4a;background:linear-gradient(145deg,#f4e2bd,#d8b77e);color:#3a2617;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.office-continent-detail h3{font-size:18px;margin:0;color:#59391d}
+.office-continent-detail p{font-size:13px;line-height:1.75;margin:0;white-space:pre-line;word-break:keep-all}
+.office-book-modal-art{width:100%;display:block;max-height:270px;object-fit:cover;border:1px solid #a77b48;border-radius:9px;margin-bottom:12px}
+@media(max-width:560px){.office-atlas-category-list{grid-template-columns:repeat(2,minmax(0,1fr))}.office-world-map-art{max-height:250px}}
+
+
+.office-atlas-category,.office-book{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation}
+.office-atlas-category:focus-visible,.office-book:focus-visible{outline:2px solid #ffe09a;outline-offset:2px}
+.office-continent-art{width:100%;height:auto;max-height:340px;object-fit:cover;display:block;border-radius:8px;border:1px solid #b28c5b}
+
+
+.office-character-modal{display:flex;flex-direction:column;gap:14px;max-height:min(68vh,760px);overflow-y:auto;padding:2px 3px 8px}
+.office-character-intro{margin:0;color:#e3c99b;font-size:13px;line-height:1.7}
+.office-character-grid{display:flex;flex-direction:column;gap:16px}
+.office-character-card{position:relative;display:block;width:100%;aspect-ratio:1/1;min-height:260px;overflow:hidden;padding:0;border:2px solid #c6a46b;border-radius:13px;background:linear-gradient(145deg,#5b3925,#241710);color:#fff0cf;text-align:left;cursor:pointer;box-shadow:0 5px 15px #0007}
+.office-character-card:active{transform:scale(.99)}
+.office-character-card img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.office-character-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#88613c,#382319 68%,#1f140f);color:#e9c987;font:54px 'Jua'}
+.office-character-card::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(180deg,transparent,#170d09df 86%)}
+.office-character-name{position:absolute;z-index:1;left:17px;bottom:15px;font:25px 'Jua';color:#fff0c8;text-shadow:0 2px 7px #160b06}
+.office-character-detail{padding:17px;border:1px solid #b18a57;border-radius:10px;background:linear-gradient(145deg,#fff1d6,#e2c18a);color:#3a2617;max-height:min(68vh,760px);overflow:auto;box-sizing:border-box}
+.office-character-detail h3{margin:0 0 14px;font:22px 'Jua';color:#59391d}
+.office-character-section{margin:12px 0 0;padding-top:10px;border-top:1px solid #b99668}
+.office-character-section h4{margin:0 0 6px;font:16px 'Jua';color:#70451f}
+.office-character-section p{margin:0;font-size:13px;line-height:1.8;white-space:pre-line;word-break:keep-all}
+.office-character-actions{display:flex;gap:9px;margin-top:12px}
+.office-character-back{flex:1;border:1px solid #9c7548;background:#55351f;color:#ffedca;border-radius:7px;padding:11px 12px;font:14px 'Jua';cursor:pointer}
+@media(max-width:420px){.office-character-grid{gap:13px}.office-character-card{min-height:240px}.office-character-name{left:14px;bottom:13px;font-size:23px}}
+
+
+
+/* Avant-garde fantasy finish — character directory only */
+.modal-panel.avant-garde-character-panel{
+ position:relative;isolation:isolate;overflow:auto;
+ background:linear-gradient(135deg,rgba(35,20,14,.94),rgba(57,32,20,.96) 48%,rgba(27,17,13,.97)),url('./asset_03.webp') center/cover;
+ border:1px solid #d9b777;border-radius:3px 22px 4px 22px;
+ outline:1px solid rgba(236,197,126,.28);outline-offset:5px;
+ box-shadow:0 24px 70px #000c,inset 0 0 0 1px rgba(255,229,176,.13);
+}
+.modal-panel.avant-garde-character-panel::before{
+ content:"";position:absolute;inset:9px;pointer-events:none;z-index:-1;
+ border:1px solid rgba(223,184,112,.45);
+ clip-path:polygon(0 0,88% 0,100% 12%,100% 100%,12% 100%,0 88%);
+}
+.modal-panel.avant-garde-character-panel .modal-head{
+ position:relative;padding:4px 0 14px;margin:0 0 16px;border-bottom:1px solid rgba(222,183,113,.48);
+}
+.modal-panel.avant-garde-character-panel .modal-head::after{
+ content:"";position:absolute;left:0;bottom:-2px;width:68px;height:3px;background:linear-gradient(90deg,#f4d28e,transparent);
+}
+.modal-panel.avant-garde-character-panel .modal-title{
+ font-size:clamp(23px,5vw,29px);letter-spacing:.045em;color:#f8dfaa;text-shadow:0 2px 12px #d49c4c55;
+}
+.modal-panel.avant-garde-character-panel .close-button{
+ width:42px;height:42px;border-radius:2px 14px 2px 14px;border:1px solid #cda96d;
+ background:linear-gradient(145deg,#4b2c1c,#241711);color:#f7dfad;font-size:21px;
+ box-shadow:inset 0 0 0 2px #d5b77a20;
+}
+.modal-panel.avant-garde-character-panel .office-character-modal{gap:17px}
+.modal-panel.avant-garde-character-panel .office-character-intro{padding:0 4px 4px;color:#d9bd91;font-size:13px;letter-spacing:.025em}
+.modal-panel.avant-garde-character-panel .office-character-grid{gap:19px}
+.modal-panel.avant-garde-character-panel .office-character-card{
+ border:1px solid #d4b171;border-radius:2px 17px 2px 17px;box-shadow:0 10px 22px #09060499,inset 0 0 0 4px rgba(255,230,177,.08);
+ background:#21150f;transition:transform .24s ease,box-shadow .24s ease,filter .24s ease;
+}
+.modal-panel.avant-garde-character-panel .office-character-card::before{
+ content:"";position:absolute;z-index:2;inset:7px;pointer-events:none;border:1px solid rgba(245,216,160,.48);
+}
+.modal-panel.avant-garde-character-panel .office-character-card:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 16px 28px #090604bb,0 0 18px #d4a75b25}
+.modal-panel.avant-garde-character-panel .office-character-card img{filter:saturate(.94) contrast(1.03)}
+.modal-panel.avant-garde-character-panel .office-character-card::after{inset:52% 0 0;background:linear-gradient(180deg,transparent 0%,rgba(17,9,6,.35) 40%,#160c08ed 100%)}
+.modal-panel.avant-garde-character-panel .office-character-name{
+ left:22px;bottom:20px;font-size:clamp(25px,6vw,31px);color:#ffedc9;letter-spacing:.04em;
+ text-shadow:0 2px 2px #1b0d06,0 0 13px #e2b76c88;
+}
+.modal-panel.avant-garde-character-panel .office-character-detail{
+ position:relative;border:1px solid #cda96d;border-radius:2px 18px 2px 18px;
+ background:linear-gradient(135deg,rgba(255,239,208,.97),rgba(224,192,139,.97));
+ box-shadow:0 12px 25px #08050377,inset 0 0 0 4px rgba(255,255,255,.22);
+}
+.modal-panel.avant-garde-character-panel .office-character-detail h3{padding-bottom:10px;border-bottom:1px solid #a77d4d;font-size:25px;letter-spacing:.04em;color:#4c2c19}
+.modal-panel.avant-garde-character-panel .office-character-section{margin-top:15px;padding:12px 0 0;border-top:1px solid #b996686e}
+.modal-panel.avant-garde-character-panel .office-character-section h4{display:flex;align-items:center;gap:8px;color:#70451f;font-size:16px}
+.modal-panel.avant-garde-character-panel .office-character-section h4::before{content:"";width:17px;height:1px;background:#a77d4d;display:inline-block}
+.modal-panel.avant-garde-character-panel .office-character-section p{color:#49301f;font-size:14px;line-height:1.9}
+.modal-panel.avant-garde-character-panel .office-character-actions{position:sticky;bottom:-22px;padding:13px 0 4px;background:linear-gradient(180deg,transparent,#2a1a12 24%)}
+.modal-panel.avant-garde-character-panel .office-character-back{
+ border-radius:2px 13px 2px 13px;border:1px solid #d9b777;background:linear-gradient(145deg,#654126,#382316);
+ color:#ffebc6;box-shadow:0 4px 0 #1d110b,inset 0 1px #ffffff24;transition:transform .18s,filter .18s;
+}
+.modal-panel.avant-garde-character-panel .office-character-back:active{transform:translateY(2px);filter:brightness(1.15);box-shadow:0 2px 0 #1d110b}
+.modal-panel.avant-garde-character-panel::-webkit-scrollbar{width:6px}
+.modal-panel.avant-garde-character-panel::-webkit-scrollbar-thumb{background:#b88d55;border-radius:8px}
+@media(max-width:560px){
+ .modal-panel.avant-garde-character-panel{padding:18px 15px;border-radius:2px 18px 2px 18px}
+}
+
+/* Character detail: keep the parchment as the only scrollable reading area.
+   The title and action buttons remain visible while long descriptions scroll inside. */
+.modal-panel.avant-garde-character-panel:has(.office-character-detail){
+ display:flex;
+ flex-direction:column;
+ height:min(84dvh,900px);
+ max-height:84dvh;
+ min-height:0;
+ overflow:hidden;
+ box-sizing:border-box;
+}
+.modal-panel.avant-garde-character-panel:has(.office-character-detail) .modal-head{
+ flex:0 0 auto;
+}
+.modal-panel.avant-garde-character-panel:has(.office-character-detail) .office-character-detail{
+ flex:1 1 auto;
+ min-height:0;
+ max-height:none;
+ height:auto;
+ overflow-y:auto;
+ overflow-x:hidden;
+ overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;
+ scrollbar-gutter:stable;
+}
+.modal-panel.avant-garde-character-panel:has(.office-character-detail) .office-character-actions{
+ position:relative;
+ inset:auto;
+ flex:0 0 auto;
+ margin-top:12px;
+ padding:10px 0 2px;
+ background:linear-gradient(180deg,transparent,#2a1a12 22%);
+}
+@media(max-width:560px){
+ .modal-panel.avant-garde-character-panel:has(.office-character-detail){
+  height:84dvh;
+  max-height:84dvh;
+ }
+}
+
+@media(prefers-reduced-motion:reduce){.modal-panel.avant-garde-character-panel *{transition:none!important;animation:none!important}}
+
+
+/* Fantasy tavern guestbook / community board */
+.guestbook-shell{display:flex;flex-direction:column;gap:13px;color:#f7e4c2}
+.guestbook-hero{
+ position:relative;min-height:155px;overflow:hidden;border:1px solid #c69a5b;
+ border-radius:4px 18px 4px 18px;background:#382216 url('./asset_04.webp') center 48%/cover;
+ box-shadow:inset 0 0 0 4px #3b211544,0 8px 18px #10090588;
+}
+.guestbook-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1b1007b8,#1b100733 72%,#1b100788)}
+.guestbook-hero-copy{position:absolute;z-index:1;left:17px;right:15px;bottom:14px;text-shadow:0 2px 5px #1a0d06}
+.guestbook-hero-copy strong{display:block;font:24px 'Jua';color:#fff0ca;letter-spacing:.04em}
+.guestbook-hero-copy span{display:block;margin-top:4px;font-size:12px;color:#ffe1a8}
+.guestbook-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.guestbook-count{font-size:12px;color:#d9bd91}
+.guestbook-write-btn{border:1px solid #f0d294;border-radius:2px 12px 2px 12px;padding:10px 16px;background:linear-gradient(145deg,#e8c37e,#a8753e);color:#352015;font:15px 'Jua';box-shadow:0 4px 0 #65401f;cursor:pointer}
+.guestbook-filter{display:flex;gap:7px;flex-wrap:wrap}
+.guestbook-filter button{border:1px solid #a9804e;background:#2b1b12;color:#e9d0a5;padding:7px 12px;border-radius:2px 9px 2px 9px;font:12px 'Jua';cursor:pointer}
+.guestbook-filter button.active{background:#b8874b;color:#2d1b10;border-color:#f0d294}
+.guestbook-list{display:flex;flex-direction:column;gap:9px;max-height:min(42vh,440px);overflow:auto;padding:2px 4px 4px 1px}
+.guestbook-post{position:relative;padding:12px 13px 11px;border:1px solid #9c7548;border-left:3px solid #c69a5b;border-radius:2px 12px 2px 12px;background:linear-gradient(135deg,#f5e4c3,#d9bc8b);color:#422a19;box-shadow:0 4px 10px #09060455}
+.guestbook-post-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
+.guestbook-post-author{font:14px 'Jua';color:#57371e}
+.guestbook-post-date{font-size:10px;color:#8c6b46;white-space:nowrap}
+.guestbook-post-title{font:16px 'Jua';color:#3e2818;margin:0 0 5px}
+.guestbook-post-body{font-size:13px;line-height:1.75;white-space:pre-wrap;word-break:break-word;margin:0;color:#533a27}
+.guestbook-empty{padding:24px 12px;text-align:center;border:1px dashed #a9804e;border-radius:4px 14px 4px 14px;color:#ddc49b;background:#21150f88;font-size:13px;line-height:1.8}
+.guestbook-form{display:flex;flex-direction:column;gap:10px}
+.guestbook-field{display:flex;flex-direction:column;gap:5px}
+.guestbook-field label{font:13px 'Jua';color:#f1d6a5}
+.guestbook-field input,.guestbook-field textarea{width:100%;box-sizing:border-box;border:1px solid #a77d4d;border-radius:3px 10px 3px 10px;background:#f4e4c6;color:#3b2819;padding:11px 12px;font:14px inherit;outline:none}
+.guestbook-field input:focus,.guestbook-field textarea:focus{border-color:#f3d18e;box-shadow:0 0 0 2px #d8aa5a33}
+.guestbook-field textarea{min-height:132px;resize:vertical;line-height:1.65}
+.guestbook-help{font-size:11px;color:#d4b98c;line-height:1.6}
+.guestbook-form-actions{display:flex;gap:9px;margin-top:4px}
+.guestbook-form-actions button{flex:1}
+.guestbook-delete{border:0;background:transparent;color:#8b6341;font-size:11px;cursor:pointer;padding:3px 0;margin-top:7px}
+.guestbook-footnote{font-size:10px;line-height:1.55;color:#bda17a;text-align:center}
+@media(max-width:520px){
+ .guestbook-hero{min-height:132px}
+ .guestbook-hero-copy strong{font-size:21px}
+ .guestbook-toolbar{align-items:stretch}
+ .guestbook-write-btn{width:100%}
+ .guestbook-list{max-height:38vh}
+}
+
+
+/* Personal keepsake vault */
+.keepsake-wrap{display:flex;flex-direction:column;gap:13px;color:#f5e2bd}
+.keepsake-hero{position:relative;min-height:175px;border:1px solid #cda96d;border-radius:3px 18px 3px 18px;overflow:hidden;background:#29170f url('./asset_05.webp') center 48%/cover;box-shadow:inset 0 0 0 4px #2a160d66,0 9px 20px #08050388}
+.keepsake-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1c1008d9 0%,#1c100866 55%,transparent 100%)}
+.keepsake-hero-copy{position:absolute;z-index:1;left:16px;bottom:15px;max-width:78%;text-shadow:0 2px 6px #160b05}
+.keepsake-hero-copy small{display:block;color:#e9c98f;letter-spacing:.18em;font-size:9px;margin-bottom:5px}
+.keepsake-hero-copy strong{display:block;font:25px 'Jua';color:#fff0cd}
+.keepsake-hero-copy span{display:block;font-size:11px;color:#ead4ae;margin-top:5px;line-height:1.55}
+.keepsake-summary{display:flex;justify-content:space-between;align-items:center;color:#d9bd91;font-size:12px}
+.keepsake-tabs{display:flex;gap:7px;flex-wrap:wrap}
+.keepsake-tab{border:1px solid #9f784b;background:#28190f;color:#ead2a9;padding:8px 12px;border-radius:2px 10px 2px 10px;font:12px 'Jua';cursor:pointer}
+.keepsake-tab.active{background:linear-gradient(135deg,#e8c782,#a97840);color:#342013;border-color:#f2d99e}
+.keepsake-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.keepsake-item{position:relative;min-width:0;min-height:130px;padding:12px 9px 10px;border:1px solid #b38b56;border-radius:3px 14px 3px 14px;background:linear-gradient(145deg,#f1dfbd,#c9a878);color:#3b2718;text-align:center;cursor:pointer;box-shadow:0 5px 12px #08050366,inset 0 0 0 3px #fff5d522;transition:transform .18s,filter .18s}
+.keepsake-item:active{transform:scale(.975)}
+.keepsake-item.locked{background:linear-gradient(145deg,#4a392d,#291c15);color:#b89c78;border-style:dashed;filter:saturate(.45)}
+.keepsake-art{width:66px;height:66px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fff4d5,#b88a50);border:2px solid #8f6539;box-shadow:0 3px 8px #3b241477;font-size:31px}
+.keepsake-item.locked .keepsake-art{background:radial-gradient(circle,#5c4a3b,#2a1c14);border-color:#8d7456;color:#a58d6d}
+.keepsake-item strong{display:block;font:14px 'Jua';line-height:1.35}
+.keepsake-item small{display:block;margin-top:4px;font-size:10px;opacity:.78}
+.keepsake-detail{padding:13px;border:1px solid #c5a06a;border-radius:3px 16px 3px 16px;background:linear-gradient(135deg,#f4e5c8,#d9bd91);color:#422b1a;box-shadow:0 8px 18px #08050366,inset 0 0 0 4px #fff7e52e}
+.keepsake-detail .keepsake-detail-icon{font-size:42px;text-align:center;margin:5px 0 8px}
+.keepsake-detail h3{font:22px 'Jua';text-align:center;margin:0 0 5px;color:#57371e}
+.keepsake-detail .kind{text-align:center;color:#8b6843;font-size:11px;margin-bottom:12px}
+.keepsake-detail p{font-size:13px;line-height:1.85;white-space:pre-line;word-break:keep-all;margin:8px 0}
+.keepsake-detail .origin{padding-top:9px;border-top:1px solid #b9996b;color:#775738;font-size:12px}
+.keepsake-actions{display:flex;gap:8px}
+.keepsake-actions button{flex:1}
+.keepsake-back{border:1px solid #d8b779;background:linear-gradient(145deg,#654126,#382316);color:#ffebc6;border-radius:2px 12px 2px 12px;padding:10px;font:13px 'Jua';cursor:pointer}
+.keepsake-foot{text-align:center;font-size:10px;color:#bda17a;line-height:1.6}
+@media(max-width:420px){.keepsake-hero{min-height:150px}.keepsake-item{min-height:120px}.keepsake-art{width:58px;height:58px;font-size:27px}}
+
+
+.keepsake-item-art{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.keepsake-art:has(.keepsake-item-art){overflow:hidden;padding:0;background:#24150f}
+.keepsake-detail-art{display:block;width:min(100%,210px);aspect-ratio:1/1;object-fit:cover;margin:0 auto;border:1px solid #b18a57;border-radius:12px;box-shadow:0 6px 18px #2b190f55}
+.keepsake-detail:has(.keepsake-detail-art) .keepsake-detail-icon{font-size:0;margin:8px auto 12px}
+
+
+
+
+
+
+
+
+</style>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600&display=swap');
+:root{--cream:#f5e6c9;--gold:#c6a36a;--ink:#30241b;--wine:#35251b;--gold-light:#f4dfb4}
+html,body{font-family:'Gowun Batang',serif;background:#241c16;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+button,input,textarea{font-family:'Noto Sans KR',sans-serif!important;letter-spacing:0!important}button{touch-action:manipulation}button:focus-visible{outline:2px solid #e9c98b;outline-offset:3px}
+.zone-content{max-width:680px;padding:24px 16px 32px}.zone-title,.modal-title,.section-label,.pot-label,#speaker,.launch-button{font-family:'Noto Serif KR','Gowun Batang',serif!important;font-weight:700;letter-spacing:-.035em}.zone-title{font-size:27px}.zone-subtitle{font-size:13px;line-height:1.75;color:#e2c9a5}.zone-heading{margin-bottom:22px}.heading-main{gap:12px}.zone-bg:after{background:linear-gradient(180deg,#21170d55,#21170de8)}
+.game-card,.office-explorer,.modal-panel{border:1px solid #a78452!important;border-radius:8px!important;background:linear-gradient(150deg,#493526f5,#2c2119fa)!important;box-shadow:0 10px 28px #120b0870,inset 0 0 0 3px #e4c18a0b!important}.game-card{padding:16px}.pot-card{min-height:0}.ingredient-card{padding:18px 12px}.section-label{font-size:19px;margin-bottom:14px}.ingredient-grid{gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}.ingredient-option,.warehouse-item,.recipe-tile{border-radius:6px!important;border:1px solid #9d7b4b!important;background:linear-gradient(160deg,#59422e,#35281e)!important;min-width:0}.ingredient-option.selected{background:#665331!important;outline:2px solid #e6c389;outline-offset:-3px}.iname{font-size:12px;line-height:1.5}.ingredient-art{max-width:100%;object-fit:contain}.gold-button,.cook-action,.launch-button,.guestbook-write-btn{background:linear-gradient(180deg,#e4c38a,#b58a4f)!important;color:#2d2016!important;border:1px solid #f0d5a0!important;border-radius:5px!important;font-weight:700!important;box-shadow:0 3px 0 #755333!important;min-height:44px}.codex-button,.ghost-button,.close-button,.office-character-back,.office-pan-controls button{background:#38291e!important;border:1px solid #ad8b59!important;border-radius:5px!important;color:#f2dfbc!important;min-height:40px}.bottom-nav{background:linear-gradient(180deg,#493528,#241a14)!important;border-top:2px solid #b18c56!important;padding:6px 10px calc(6px + env(safe-area-inset-bottom))!important;gap:8px}.zone-tab{border-radius:5px!important;min-height:54px;background:transparent!important;color:#d5bc97!important;font-size:12px!important}.zone-tab.active{background:#74553866!important;color:#fff0cc!important;box-shadow:inset 0 -2px #e0bd7e}.zicon{font-size:24px!important}.modal-panel{max-width:620px!important;width:calc(100% - 20px)!important;max-height:calc(100dvh - 28px)!important}.modal-head{gap:10px;padding:14px!important;border-bottom:1px solid #a7845266}.modal-title{font-size:21px!important;line-height:1.4}.office-object-copy,.office-continent-detail,.office-character-section,.guestbook-post,.recipe-detail-copy{line-height:1.8!important;word-break:keep-all;overflow-wrap:anywhere}.office-object-copy p,.office-continent-detail p,.office-character-section p,.recipe-detail-copy p{font-size:14px!important;line-height:1.85!important;margin:0 0 12px}.office-note,.office-hint,.office-atlas-intro,.office-character-intro{font-size:13px!important;line-height:1.75!important}.office-atlas-category-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}.office-atlas-category{min-height:44px;border-radius:5px!important;font-size:13px!important}.office-hotspot{border-radius:6px!important;background:#38291edb!important;border:1px solid #d5b477!important}.guestbook-post,.office-character-section{background:#ead8b5!important;color:#38281c!important;border:1px solid #b39668!important;border-radius:5px!important;padding:14px!important}.guestbook-post *,.office-character-section *{color:#38281c!important}.guestbook-field input,.guestbook-field textarea{font-size:16px!important;border-radius:5px!important}.guestbook-toolbar{flex-wrap:wrap}.office-character-name{font-family:'Noto Serif KR',serif!important}.office-book{font-family:'Gowun Batang',serif!important}.office-book strong{font-size:15px!important}.office-book small{font-size:11px!important}#dialogue{background:linear-gradient(145deg,#493426fa,#2b2018fa)!important;border:1px solid #c5a16a!important;outline:none!important;border-radius:7px;padding:22px 18px 27px!important}#dialogue:before,#dialogue:after{display:none}#speaker{border-radius:4px!important;background:#493426!important;font-size:16px!important}#line{font-size:16px;line-height:1.8;word-break:keep-all;overflow-wrap:anywhere}#hint{font-size:11px}.inn-icon{width:1.45em;height:1.45em;vertical-align:-.32em;object-fit:contain;display:inline-block;flex-shrink:0}.zicon .inn-icon{width:30px;height:30px}.office-hotspot .inn-icon{width:25px;height:25px}
+@media(max-width:420px){.zone-content{padding:18px 12px 24px}.zone-title{font-size:24px}.zone-subtitle{font-size:12px}.modal-title{font-size:19px!important}.office-intro{flex-wrap:wrap!important}.ingredient-option{padding:8px 3px!important}.office-character-section{padding:12px!important}.guestbook-post-head{flex-wrap:wrap}.office-atlas-category{padding:8px 4px!important}.recipe-grid{gap:8px!important}.zone-heading{gap:8px}.codex-button{padding:8px!important;font-size:13px!important}}
+@media(max-width:350px){.ingredient-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.zone-title{font-size:21px}.zone-content{padding-inline:9px}}
+</style><style>
+#character{width:min(100vw,57dvh);object-fit:contain;object-position:center bottom;}
+</style>
+<style>
+.bottom-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.juke{color:#f1d9b1;font-family:'Noto Serif KR',serif;display:grid;gap:14px;text-align:center;word-break:keep-all}.juke-kicker{font:11px Georgia,serif;letter-spacing:.25em;color:#c7a36b}.juke-deck{position:relative;padding:18px 34px 18px 18px;border:1px solid #b38a50;border-radius:12px;background:repeating-linear-gradient(3deg,#57382255 0 2px,transparent 2px 9px),linear-gradient(135deg,#795338,#352015);box-shadow:inset 0 0 0 5px #24170f66,0 8px 20px #0006}.juke-disc{position:relative;display:block;width:min(100%,260px);aspect-ratio:1;margin:auto;border-radius:50%;border:3px solid #191513;background:repeating-radial-gradient(circle,#181619 0 2px,#373034 3px,#181619 4px 6px);box-shadow:0 5px 12px #000a;animation:jukeSpin 4s linear infinite;animation-play-state:paused;cursor:pointer;padding:0;overflow:hidden}.juke-disc img{position:absolute;inset:14%;width:72%;height:72%;object-fit:cover;border-radius:50%;border:2px solid #c7a36b}.juke-disc:after{content:'';position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;background:#d5b77b;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #2d2117}.juke-disc.playing{animation-play-state:running}@keyframes jukeSpin{to{transform:rotate(360deg)}}.juke-arm{position:absolute;right:17px;top:18px;width:9px;height:48%;background:linear-gradient(90deg,#73502d,#e5c58a,#8d633a);border-radius:8px;transform-origin:top center;transform:rotate(-8deg);transition:transform .4s;pointer-events:none}.juke-arm.on{transform:rotate(23deg)}.juke-arm:before{content:'';position:absolute;top:-5px;left:-6px;width:21px;height:21px;border-radius:50%;background:#b58b53;border:2px solid #e0bd83}.juke-arm:after{content:'';position:absolute;bottom:0;left:-4px;width:17px;height:25px;background:#30231b;border:1px solid #c7a36b;border-radius:3px}.juke-controls{display:flex;justify-content:center;align-items:center;gap:8px}.juke button:not(.juke-disc),.juke-file{border:1px solid #b18a55;background:linear-gradient(#62472f,#38271b);color:#f7dfb4;border-radius:7px;padding:10px;min-height:44px;cursor:pointer;font:inherit}.juke-controls button{min-width:44px}.juke button[aria-pressed=true]{background:#876138;color:#fff}.juke input[type=range]{width:100%;accent-color:#d4aa68}.juke-times{display:flex;justify-content:space-between;font:12px sans-serif}.juke-volume{display:flex;align-items:center;gap:12px;font-size:13px}.juke-list{display:grid;gap:5px;max-height:150px;overflow:auto}.juke-list button{text-align:left;overflow-wrap:anywhere}.juke-status{font-size:12px;color:#d1b48c;min-height:18px}.juke-title{font-size:17px;overflow-wrap:anywhere}.juke-file input{display:none}
+</style><style>
+.modal-panel:has(.juke){box-sizing:border-box;width:min(100%,390px);max-width:100%;padding:clamp(10px,3.5vw,18px);overflow-x:hidden;max-height:84dvh;min-width:0}.juke,.juke *{box-sizing:border-box;min-width:0}.juke{width:100%;grid-template-columns:minmax(0,1fr);gap:9px}.juke-deck{width:100%;padding:12px 30px 12px 12px;overflow:hidden}.juke-disc{width:min(100%,210px);max-width:100%;min-height:0}.juke-arm{right:15px;top:17px;height:46%;width:7px;transform:rotate(0deg)}.juke-arm.on{transform:rotate(25deg)}.juke-title{font-size:17px;line-height:1.4}.juke-status{font-size:12px;min-height:0}.juke-progress{width:100%}.juke input[type=range]{display:block;margin:0;min-width:0;max-width:100%;height:24px}.juke-controls{gap:10px}.juke-controls button{width:44px;min-width:44px;min-height:40px;padding:5px}.juke-controls #juke-play{width:54px;font-size:20px}.juke-volume{width:min(100%,170px);margin:0 auto;gap:9px;justify-content:center;font-size:12px}.juke-volume span{white-space:nowrap;flex:none}.juke-volume input[type=range]{width:105px;flex:0 1 105px}.juke-times{font-size:11px}.juke-kicker{font-size:10px;letter-spacing:.18em}
+</style><style id="juke-polish">
+.modal-panel:has(.juke) .modal-head{padding:8px 0 12px!important;align-items:center}.juke{gap:10px}.juke-controls{display:grid;grid-template-columns:44px 52px 44px;gap:10px;justify-content:center;align-items:center;margin:2px auto;width:max-content}.juke-controls #juke-play{grid-column:2;width:52px;height:52px;min-height:52px;padding:0;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#e2c18a,#a87b42);color:#302116;font:22px/1 sans-serif;box-shadow:0 3px 8px #0004}.juke-controls #juke-repeat{grid-column:3;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;font:22px/1 sans-serif;background:#392a20;color:#d8bd91}.juke-controls #juke-repeat[aria-pressed=true]{background:#6b5034;color:#ffe5b3;border-color:#e0bd83}.juke-volume{width:148px;gap:8px;margin:2px auto 0;align-items:center}.juke-volume input[type=range]{width:92px;flex:0 1 92px}.juke-volume span{white-space:nowrap}.juke-progress{padding:0 2px}.juke-times{font-variant-numeric:tabular-nums}.juke button:focus-visible{outline:2px solid #f4d39a;outline-offset:3px}
+</style><style>.modal-panel:has(.juke) .modal-head{display:flex;gap:8px;justify-content:space-between;align-items:center}.modal-panel:has(.juke) .modal-title{white-space:nowrap;flex:none;font-size:clamp(16px,5vw,22px)}.modal-panel:has(.juke) .juke-volume{display:flex;align-items:center;gap:5px;width:auto;flex:1;min-width:0;margin:0;justify-content:center;font-size:11px}.modal-panel:has(.juke) .juke-volume input{width:clamp(40px,15vw,76px);min-width:0;max-width:100%;flex:0 1 76px;accent-color:#d4ad70}.modal-panel:has(.juke) .close-button{flex:none}.juke-controls{display:flex;justify-content:center;width:100%;grid-template-columns:none}.juke-controls #juke-play{margin:0 auto}</style><style>
+/* Dedicated physical library and parchment reader */
+.lore-library,.lore-reader{box-sizing:border-box;width:100%;min-width:0;margin:12px auto;max-width:480px}
+.lore-library{padding:20px 12px 0;border:5px solid #795033;border-radius:5px;background:repeating-linear-gradient(92deg,#ffffff04 0 2px,transparent 2px 17px),linear-gradient(100deg,#26170f,#49301e 50%,#21130d);box-shadow:inset 0 0 25px #100905,0 5px 12px #10090580}
+.lore-library-label{text-align:center;color:#c9a675;font:11px Georgia,serif;letter-spacing:.18em;margin-bottom:22px}
+.lore-stack{display:flex;flex-direction:column;align-items:center;gap:0;padding-top:6px}
+.lore-volume{--leather:#673a30;position:relative;display:block;box-sizing:border-box;width:94%;height:66px;padding:0 9px 7px 0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 4px 2px #100905aa);transform:translateX(var(--shift,0));transition:transform .2s;min-width:0}
+.lore-volume:active{transform:translateX(0) scale(.98)}
+.volume-0{--leather:#773b32;width:86%;--shift:-3px}.volume-1{--leather:#344e60;width:96%;--shift:3px}.volume-2{--leather:#46583a;width:90%;--shift:-5px}.volume-3{--leather:#55405f;width:97%;--shift:2px}.volume-4{--leather:#82552c;width:100%}
+.volume-pages{position:absolute;inset:6px 0 0 12px;border:2px solid #553c26;border-radius:3px 5px 5px 3px;background:repeating-linear-gradient(0deg,#bca47d 0 1px,#e6d3aa 1px 3px);box-shadow:inset -4px 0 5px #735235}
+.volume-spine{position:relative;display:flex;align-items:center;gap:8px;height:100%;padding:5px 12px;box-sizing:border-box;border:1px solid #c09b65;border-radius:5px 3px 3px 5px;color:#f4deb0;background:repeating-linear-gradient(110deg,#ffffff04 0 1px,transparent 1px 4px),linear-gradient(180deg,#ffffff22,transparent 20%,#00000035 85%,#00000066),var(--leather);box-shadow:inset 0 0 0 3px #21130d44,inset 0 0 0 5px #c5a16a55;text-shadow:0 1px 2px #160d09}
+.volume-spine strong{flex:1;min-width:0;font-family:'Noto Serif KR',serif;font-size:clamp(12px,3.6vw,17px);word-break:keep-all;line-height:1.3;text-align:left}.volume-spine small{font-size:10px;white-space:nowrap;color:#e0c49a}.volume-ornament{font-size:19px;flex:none;color:#e2bd7b}.lore-shelf-edge{height:18px;margin:0 -12px;background:linear-gradient(#a5784c,#684128 35%,#392216);border-top:2px solid #c1935b;box-shadow:0 -3px 8px #10090566}.lore-hint{text-align:center;font-size:12px;color:#cbb28b;margin:14px 0;word-break:keep-all}
+.lore-binding{padding:9px 9px 13px 13px;border:1px solid #b38a53;border-radius:7px 12px 12px 7px;background:linear-gradient(90deg,#382116,#754a30 7%,#4a2b1b);box-shadow:0 7px 18px #10090588;perspective:1000px;position:relative}
+.lore-paper{box-sizing:border-box;position:relative;min-height:390px;padding:24px clamp(15px,5vw,30px) 16px 24px;border-radius:2px 8px 8px 2px;color:#4a3020;background:linear-gradient(90deg,#8a633944,transparent 9%,transparent 94%,#9b75432a),radial-gradient(ellipse at 50% 35%,#fff2d4,#e5c99a);box-shadow:2px 3px 0 #b99a6b,4px 6px 0 #e0c69c,6px 9px 0 #a78a60,inset 0 0 18px #9b754333;transform-origin:left center;touch-action:pan-y;overflow-wrap:break-word;word-break:keep-all;font-family:'Gowun Batang','Noto Serif KR',serif}
+.lore-running{text-align:center;font:10px Georgia,serif;letter-spacing:.13em;color:#89643c}.lore-flourish{text-align:center;font-size:26px;color:#9d713b;margin:14px 0 4px}.lore-paper h3{font-size:21px;text-align:center;color:#52331e;margin:0 0 12px;line-height:1.4}.lore-rule{height:1px;background:linear-gradient(90deg,transparent,#aa8049,transparent);margin-bottom:20px}.lore-prose{font-size:15px;line-height:1.95;text-align:left}.lore-prose p{margin:0 0 1em;color:#4a3020}.lore-paper footer{text-align:center;font:12px Georgia,serif;color:#886239;margin-top:22px}.lore-controls{display:flex;align-items:center;justify-content:center;gap:25px;margin-top:16px;color:#e8d0a5}.lore-controls button,.lore-return{border:1px solid #ad8754;background:linear-gradient(#68482e,#38271b);color:#f3ddb5;border-radius:7px;cursor:pointer}.lore-controls button{width:44px;height:44px;font-size:28px;line-height:1;padding:0}.lore-controls button:disabled{opacity:.3;cursor:default}.lore-return{display:block;margin:12px auto 0;padding:10px 20px;font-size:13px}.turn-forward{animation:loreOut .22s ease-in forwards}.turn-back{animation:loreBack .22s ease-in forwards}.turn-in{animation:loreIn .24s ease-out}@keyframes loreOut{to{transform:rotateY(-75deg);opacity:.2}}@keyframes loreBack{to{transform:rotateY(65deg);opacity:.2}}@keyframes loreIn{from{transform:rotateY(-25deg);opacity:.3}to{transform:none;opacity:1}}
+@media(max-width:360px){.volume-spine{padding:5px 8px;gap:5px}.volume-spine small{font-size:9px}.lore-paper{padding:20px 14px 14px 18px}.lore-prose{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.turn-forward,.turn-back,.turn-in{animation:none}}
+</style><style>
+.modal-head:has(.compact-category-title){gap:6px!important;padding-inline:8px!important;flex-wrap:nowrap!important}.modal-head .compact-category-title{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;min-width:0;flex:1 1 auto;font-size:clamp(12px,4.1vw,20px)!important;letter-spacing:-.045em!important;line-height:1.35!important}.modal-head:has(.compact-category-title) .close-button{flex:0 0 36px!important;width:36px!important;min-width:36px!important;padding:0!important}.character-heraldic-title{display:flex;align-items:center;gap:9px;white-space:nowrap}.character-heraldry{width:34px;height:34px;flex:none;box-sizing:border-box;padding:0;border:0;border-radius:5px;background:transparent;object-fit:contain;filter:drop-shadow(0 2px 2px #0005)}
+</style><script>
+let tavernReady=false,tavernAutoPending=true,tavernContext=null,tavernLast=0;
+function tavernStart(){if(!tavernReady||!tavernAutoPending)return;try{jukeAudio.play().then(()=>{tavernAutoPending=false;}).catch(()=>{});}catch(e){}}
+function tavernUnlock(){try{if(!tavernContext){const C=window.AudioContext||window.webkitAudioContext;if(C)tavernContext=new C();}if(tavernContext?.state==='suspended')tavernContext.resume().catch(()=>{});}catch(e){}tavernStart();}
+document.addEventListener('pointerdown',tavernUnlock,{capture:true,passive:true});document.addEventListener('keydown',tavernUnlock,true);
+function tavernSound(kind){const c=tavernContext;if(!c||c.state!=='running')return;const t=c.currentTime;if(kind==='click'&&t-tavernLast<.08)return;tavernLast=t;
+function tone(f,end,d,v,delay=0,type='sine'){const o=c.createOscillator(),g=c.createGain(),a=t+delay;o.type=type;o.frequency.setValueAtTime(f,a);o.frequency.exponentialRampToValueAtTime(end,a+d);g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(v,a+.008);g.gain.exponentialRampToValueAtTime(.0001,a+d);o.connect(g);g.connect(c.destination);o.start(a);o.stop(a+d+.01);}
+function noise(d,v,f){const b=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/x.length);const n=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();n.buffer=b;q.type='bandpass';q.frequency.value=f;q.Q.value=.7;g.gain.value=v;n.connect(q);q.connect(g);g.connect(c.destination);n.start(t);}
+switch(kind){case 'click':tone(520,180,.065,.035,0,'triangle');noise(.045,.025,1100);break;case 'cooking':noise(.65,.045,2300);[0,.19,.42,.68,.91].forEach((d,i)=>tone(180+i*17,85,.11,.045,d,'triangle'));break;case 'paper':noise(.24,.065,1800);break;case 'open':tone(660,650,.19,.035);tone(990,980,.23,.022,.035);break;case 'close':tone(520,390,.15,.03);break;case 'transition':noise(.20,.025,900);tone(440,660,.22,.023);break;case 'success':[523,659,784].forEach((f,i)=>tone(f,f,.28,.045,i*.085));break;case 'failure':tone(330,220,.23,.045,0,'triangle');tone(196,165,.28,.03,.12);break;}}
+document.addEventListener('click',e=>{const b=e.target.closest?.('button,[role="button"],#dialogue');if(b&&!b.disabled)tavernSound('click');},true);
+</script>
+<style id="new-cooking-scene">
+.cook-scene{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;isolation:isolate}
+.cook-active .cauldron-art{animation:cookRattle 1.55s ease-in-out both}
+.cook-heat{position:absolute;left:17%;right:17%;bottom:5%;height:55%;background:radial-gradient(ellipse,#ffbf5b66, #f68b2228 45%,transparent 72%);animation:cookHeat 1.6s both;mix-blend-mode:screen}
+.cook-steam{position:absolute;left:calc(50% + var(--x));top:42%;width:24%;aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse,#fff3d9bb 0%,#e7d5b77a 35%,transparent 70%);filter:blur(5px);opacity:0;animation:cookSteam 1.12s ease-out calc(var(--i)*.065s) both}
+.cook-bad .cook-steam{background:radial-gradient(ellipse,#27221de8,#4c423bb0 35%,transparent 72%)}
+.cook-flash{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,#fff5d4b0, #ffc65d44 30%,transparent 65%);opacity:0;animation:cookFinish .38s ease-out 1.18s both}
+.cook-bad .cook-flash{background:radial-gradient(ellipse at 50% 46%,#5a514b88,transparent 65%)}
+@keyframes cookRattle{0%,100%{transform:none}12%,32%{transform:translateX(-3px) rotate(-1deg)}22%,42%{transform:translateX(4px) rotate(1deg)}52%,72%{transform:translate(-7px,-2px) rotate(-3deg)}62%,82%{transform:translate(7px,-4px) rotate(3deg)}90%{transform:translateY(-3px) scale(1.025)}}
+@keyframes cookSteam{0%{opacity:0;transform:translate(-50%,0) scale(.35)}25%{opacity:.9}100%{opacity:0;transform:translate(-50%,-125%) scale(1.7)}}
+@keyframes cookHeat{0%,100%{opacity:0}35%,75%{opacity:1}}
+@keyframes cookFinish{0%,100%{opacity:0}35%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.cook-active .cauldron-art,.cook-steam,.cook-flash,.cook-heat{animation:none!important}}
+</style><style>#line{white-space:pre-line;word-break:keep-all;overflow-wrap:break-word;line-height:1.65;} @media(max-width:420px){#line{font-size:clamp(13px,3.8vw,16px);}}</style>
+<style>
+#hint{display:none!important}#launch-overlay{overflow:hidden;transition:opacity .85s ease,backdrop-filter .85s ease,background .85s ease}#rope-control{position:absolute;right:clamp(16px,6vw,42px);top:0;width:100px;height:300px;touch-action:none;user-select:none;cursor:grab;opacity:0;transform:translateY(-210px);transition:transform .85s cubic-bezier(.2,.8,.2,1),opacity .5s;outline-offset:-4px}#launch-overlay.show #rope-control{opacity:1;transform:translateY(0)}.rope-moving{position:absolute;top:-160px;left:0;width:100%;height:340px;transform:translateY(var(--pull,0px));transition:transform .35s cubic-bezier(.2,.8,.2,1)}#rope-control.dragging .rope-moving{transition:none}.rope-cord{position:absolute;top:0;bottom:calc(clamp(92px,28vw,120px) - 12px);left:calc(50% - 6px);width:12px;border-radius:6px;background:repeating-linear-gradient(135deg,#71502b 0px,#b68a4e 4px,#e3c18a 6px,#8b6437 9px);box-shadow:2px 2px 5px #0008}.rope-grip{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:clamp(92px,28vw,120px);height:auto;aspect-ratio:1;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 4px 5px #0006)}.rope-caption{position:absolute;top:194px;left:-15px;width:130px;text-align:center;color:#f4dfb4;font:13px 'Gowun Batang',serif;white-space:nowrap;text-shadow:0 2px 5px #000;pointer-events:none}.rope-caption span{display:block;font-size:24px;animation:ropeCue 1.5s ease-in-out infinite}@keyframes ropeCue{50%{transform:translateY(7px);opacity:.5}}#launch-overlay.opening{background:#21170e;backdrop-filter:blur(16px);opacity:1}#launch-overlay.opening #rope-control{opacity:0;pointer-events:none}#shop-screen{transition:filter .8s ease}
+</style><style>
+#rope-control{width:clamp(138px,42vw,180px);height:365px;transform:translateY(-300px)}
+.rope-grip{width:clamp(138px,42vw,180px)}
+.rope-moving{height:410px}
+.rope-cord{bottom:calc(clamp(138px,42vw,180px) - 12px)}
+.rope-caption{top:264px;left:50%;transform:translate(-50%,var(--pull,0px));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#rope-control.dragging .rope-caption{transition:none}
+</style>
+<style id="reincarnation-pact-style">
+@import url("https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap");
+.pact-paper{position:relative;isolation:isolate;box-sizing:border-box;width:100%;padding:25px clamp(14px,4vw,28px);color:#52351f;background:radial-gradient(ellipse at 50% 35%,#fff0cc 0%,#ead4a7 65%,#b88b55 100%);border:1px solid #a77b46;border-radius:3px;box-shadow:inset 0 0 25px #70451d55,0 5px 15px #0005;font-family:'Gowun Batang','Noto Serif KR',serif;word-break:keep-all;overflow-wrap:break-word;line-height:1.85;font-size:14px;}
+.pact-paper:before{content:'';position:absolute;inset:7px;border:3px double #a77a45aa;pointer-events:none;z-index:-1;background:repeating-linear-gradient(13deg,#855e2910 0px,transparent 1px,transparent 5px);}
+.pact-kicker{text-align:center;font:10px Georgia,serif;letter-spacing:.18em;color:#88613a}.pact-title{text-align:center;font-size:clamp(24px,7vw,36px);font-weight:700;letter-spacing:.12em;margin:5px 0;color:#56341e}.pact-rule{height:1px;background:linear-gradient(90deg,transparent,#9d743e,transparent);margin:12px 0}.pact-intro{margin:12px 0 18px;text-align:center;font-size:13px}.pact-clause{padding:12px 0;border-bottom:1px solid #9d743e55}.pact-clause h3{font-size:16px;margin:0 0 6px;color:#70421e;display:flex;align-items:center;gap:8px}.pact-clause h3 b{font:18px Georgia,serif;color:#9b713a}.pact-clause p{margin:0}.pact-note{color:#a12e25;font-family:'Nanum Pen Script','Gowun Batang',cursive;font-size:clamp(16px,4.5vw,22px);font-weight:700;line-height:1.5;text-align:right;transform:rotate(-3deg);margin:12px 0 5px;text-decoration:underline;text-decoration-style:wavy;text-underline-offset:4px}.pact-note small{display:block;font-size:11px;text-decoration:none}.pact-end{text-align:center;font-size:12px;margin:17px 0 10px}.pact-signatures{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}.pact-signatures strong{display:block;font-size:17px;border-bottom:1px solid #9d743e;padding:3px 0}.pact-seal{flex:none;width:54px;height:54px;border-radius:46% 54% 48% 52%;background:radial-gradient(circle at 35% 25%,#b84e40,#842b24 55%,#521912);box-shadow:0 3px 5px #65351d66,inset 0 0 0 5px #8c3028,inset 0 0 0 7px #c36a50;display:grid;place-items:center;color:#e6a67e;font:28px Georgia,serif}.pact-paper{animation:pactReveal .45s ease both}@keyframes pactReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.pact-paper{animation:none}}
+
+.pact-note{font-weight:400;font-size:clamp(23px,6.5vw,32px);line-height:1.05;padding:4px 8px 8px;max-width:100%;box-sizing:border-box}.pact-note small{font-family:"Gowun Batang",serif;margin-top:7px}.pact-protest{transform:rotate(-5deg);color:#a02024;letter-spacing:-.04em;margin:16px 4px 10px;text-decoration:underline double;text-underline-offset:5px}.pact-paper{background:radial-gradient(ellipse at 45% 35%,#fff2d4 0%,#f0dfb8 60%,#c49b66 100%);padding-inline:clamp(18px,5vw,30px)}
+</style>
+<style>.pact-signatures{align-items:flex-start;flex-wrap:wrap}.pact-signer{flex:1 1 100%;min-width:0}.pact-signer canvas{display:block;width:100%;height:auto;touch-action:none;border-bottom:1px solid #987042;background:#fff5d633;cursor:crosshair}.pact-sign-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}.pact-sign-actions button{font:inherit;color:#694322;background:#e5c998;border:1px solid #a17a48;border-radius:4px;padding:6px 9px}.pact-sign-actions button:disabled{opacity:.45}.pact-signatures .pact-seal{margin-left:auto}#pact-status{font-size:11px;color:#79552f;margin-top:4px}</style>
+<style>#pact-scene-shop-bg{position:absolute;z-index:0;display:block;inset:0;width:100%;height:100%;background-image:linear-gradient(180deg,#180e0a20 0%,transparent 35%,#170d0bdc 100%),url("./asset_02.png");background-size:cover;background-position:center center}
+#pact-scene-shop-vignette{position:absolute;z-index:1;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 32%,#140b08a0 100%);pointer-events:none}
+#pact-scene-character{transition:opacity .28s ease-in-out;position:absolute;z-index:2;left:50%;bottom:clamp(78px,12vh,118px);height:min(76vh,850px);height:min(76dvh,850px);max-height:calc(100% - 75px);max-width:100vw;width:auto;object-fit:contain;object-position:center bottom;transform:translateX(-50%);filter:drop-shadow(0 7px 12px #2a160d55);pointer-events:none;user-select:none;-webkit-user-drag:none;transform-origin:50% 85%;will-change:transform}
+#pact-scene-dialogue-area{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:0 max(13px,env(safe-area-inset-right)) calc(13px + env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left));z-index:5}
+#pact-scene-dialogue{position:relative;max-width:960px;min-height:150px;margin:0 auto;padding:24px 28px 25px;background:linear-gradient(145deg,#3b241df5,#241611f7);border:1px solid #d1a75f;outline:1px solid #ffe5a888;outline-offset:3px;box-shadow:0 8px 28px #160b09b8,inset 0 0 0 1px #ffe5a833;cursor:pointer;user-select:none}
+#pact-scene-dialogue:before,#pact-scene-dialogue:after{content:'❖';position:absolute;color:#f4d48f;font-size:16px;top:8px}
+#pact-scene-dialogue:before{left:10px}#pact-scene-dialogue:after{right:10px}
+#pact-scene-inner-corners{position:absolute;inset:7px;border:1px solid #d6a65b44;pointer-events:none}
+#pact-scene-speaker{
+ position:relative;display:inline-flex;align-items:center;gap:9px;
+ margin-top:-43px;margin-bottom:13px;padding:8px 21px 8px 15px;
+ color:#fff0cf;font-family:'Jua',sans-serif;font-size:16px;letter-spacing:.045em;
+ background:linear-gradient(115deg,rgba(43,29,26,.98),rgba(77,48,34,.96) 58%,rgba(42,29,27,.98));
+ border:1px solid #d9b775;border-radius:5px 15px 5px 15px;
+ box-shadow:0 3px 12px #10080588,inset 0 0 0 1px #fff0c51c,inset 0 -8px 16px #120b092e;
+ text-shadow:0 1px 3px #160b08;
+}
+#pact-scene-speaker:before{
+ content:'✦';display:inline-block;color:#f4d48f;font-size:13px;
+ text-shadow:0 0 8px #f5d58c88;
+}
+#pact-scene-speaker:after{
+ content:'';position:absolute;right:7px;top:6px;width:5px;height:5px;
+ border-top:1px solid #f1d49a;border-right:1px solid #f1d49a;opacity:.85;
+}
+#pact-scene-line{position:relative;min-height:54px;font-size:clamp(16px,2.2vw,20px);line-height:1.8;color:#fff2d8;text-shadow:0 1px 2px #100805;white-space:pre-line}
+#pact-scene-hint{position:absolute;right:22px;bottom:10px;font-size:10px;letter-spacing:1.2px;color:#dcb875;animation:pulse 1.35s infinite}
+#pact-scene-dialogue-progress{position:absolute;top:0;left:0;height:2px;background:linear-gradient(90deg,#b77a36,#ffe5a5);width:0;transition:width .25s}
+#pact-scene-character.motion-a{animation:reactA .62s cubic-bezier(.2,.8,.25,1)}
+#pact-scene-character.motion-b{animation:reactB .68s cubic-bezier(.2,.8,.25,1)}
+#pact-scene-character.motion-c{animation:reactC .72s cubic-bezier(.2,.8,.25,1)}
+#pact-scene-character.motion-d{animation:reactD .64s cubic-bezier(.2,.8,.25,1)}
+@keyframes reactA{0%{transform:translateX(-50%) translateY(0) scale(1)}35%{transform:translateX(-50%) translateY(-13px) scale(1.012) rotate(-1deg)}70%{transform:translateX(-50%) translateY(2px) scale(.998) rotate(.35deg)}100%{transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes reactB{0%{transform:translateX(-50%) rotate(0)}28%{transform:translateX(-50%) rotate(1.35deg) translateY(-5px)}58%{transform:translateX(-50%) rotate(-.8deg) translateY(1px)}100%{transform:translateX(-50%) rotate(0) translateY(0)}}
+@keyframes reactC{0%{transform:translateX(-50%) scale(1)}30%{transform:translateX(-50%) scale(1.025) translateY(-7px)}62%{transform:translateX(-50%) scale(.995) translateY(1px)}100%{transform:translateX(-50%) scale(1)}}
+@keyframes reactD{0%{transform:translateX(-50%) translateY(0) rotate(0)}25%{transform:translateX(-50%) translateY(-8px) rotate(-1.2deg)}55%{transform:translateX(-50%) translateY(1px) rotate(.8deg)}100%{transform:translateX(-50%) translateY(0) rotate(0)}}
+@media(min-width:850px){#pact-scene-character{height:88vh;height:88dvh;bottom:100px}#pact-scene-dialogue{min-height:160px;padding:27px 36px}#pact-scene-dialogue-area{padding-bottom:25px}}
+@media(max-height:600px){#pact-scene-character{height:70vh;height:70dvh;bottom:82px}#pact-scene-dialogue{min-height:108px;padding:15px 20px}#pact-scene-speaker{margin-top:-31px;margin-bottom:7px;padding:6px 17px 6px 12px;font-size:14px}#pact-scene-line{min-height:36px;font-size:15px}#pact-scene-hint{bottom:7px}}
+@media(max-width:600px){#pact-scene-shop-bg{background-position:54% center}#pact-scene-character{height:70dvh;bottom:82px;max-width:105vw}#pact-scene-dialogue{min-height:135px;padding:20px 18px 22px}#pact-scene-line{font-size:16px}#loading-bg{background-position:center center}#loading-core{width:76vw;margin-top:12vh;gap:19px}}
+#pact-scene{position:fixed;inset:0;z-index:99999;overflow:hidden;background:#392719;opacity:0;transition:opacity .35s ease;isolation:isolate}#pact-scene.visible{opacity:1}#pact-scene-line{word-break:keep-all;overflow-wrap:break-word}#pact-scene-dialogue:focus-visible{outline:2px solid #ffe5a8}#pact-scene-dialogue:after{content:"❖"} @media(prefers-reduced-motion:reduce){#pact-scene,#pact-scene-character{transition:none!important;animation:none!important}}</style>
+<style>.pact-sign-transition .modal-panel{transition:filter .42s ease,opacity .42s ease;filter:blur(6px) brightness(.75);opacity:1;pointer-events:none}.pact-sign-transition{pointer-events:none}#pact-scene{background:transparent;transition:opacity .4s ease}</style>
+</head>
+<body>
+<!-- Independent fantasy landscape loading scene; not the chicken-shop kitchen -->
+<section id="loading-screen" class="screen" data-screen="fantasy-world-loading" aria-label="판타지 세계 로딩 화면">
+ <div id="loading-bg"></div>
+ <div id="magic-shimmer"></div>
+ <div id="loading-core">
+  <div id="loading-orbit"><span id="loading-star">✦</span></div>
+  <div id="loading-track"><div id="loading-fill"></div></div>
+  <div id="loading-caption">기름 온도 높이는 중...</div>
+ </div>
+</section>
+
+<!-- Separate chicken-shop scene, displayed after loading -->
+<main id="shop-screen" class="screen hidden" data-screen="chicken-shop">
+ <div id="shop-bg"></div><div id="shop-vignette"></div>
+ <button id="restart" type="button">처음부터 ↻</button>
+ <img id="character" alt="전직 여신 출신 치킨집 아르바이트생" src="./asset_06.png">
+ <section id="dialogue-area">
+  <div id="dialogue" role="button" tabindex="0" aria-label="터치하여 다음 대사">
+   <div id="inner-corners"></div><div id="dialogue-progress"></div>
+   <div id="speaker">???</div><div id="line"></div>
+   <div id="hint"></div>
+  </div>
+ </section>
+</main>
+
+<div id="launch-overlay" aria-hidden="true">
+ <div id="rope-control" role="slider" tabindex="0" aria-label="동아줄을 아래로 당겨 영업 시작" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="rope-moving"><div class="rope-cord"></div><img class="rope-grip" draggable="false" alt="대롱대롱 메이린" src="./asset_07.png"></div><div class="rope-caption">아래로 당겨주세요<span>⌄</span></div></div>
+</div>
+
+<section id="main-screen" class="hidden" aria-label="치킨집 메인 화면">
+ <div id="zone-view">
+  <div id="zone-bg" class="zone-bg"></div>
+  <div class="zone-content" id="zone-content"></div>
+ </div>
+ <nav class="bottom-nav" aria-label="가게 구역 선택">
+  <button class="zone-tab active" data-zone="kitchen"><span class="zicon">🍳</span><span>부엌</span></button>
+  <button class="zone-tab" data-zone="office"><span class="zicon">📜</span><span>집무실</span></button>
+ </nav>
+</section>
+<div id="modal-root"></div>
+
+<script>
+const captions=[
+ '기름 온도 높이는 중...',
+ '닭 염지하는 중...',
+ '튀김옷 준비하는 중...',
+ '신선한 재료 손질하는 중...',
+ '주방 도구 정리하는 중...',
+ '첫 주문을 기다리는 중...'
+];
+const loadingScreen=document.getElementById('loading-screen');
+const shopScreen=document.getElementById('shop-screen');
+const loadingFill=document.getElementById('loading-fill');
+const loadingCaption=document.getElementById('loading-caption');
+let captionIndex=0;
+const loadDuration=6800; let loadStart=0;
+function createTransitionSparkles(){
+ const count=30;
+ for(let i=0;i<count;i++){
+  const mote=document.createElement('i');mote.className='sparkle';
+  mote.style.setProperty('--x',(8+Math.random()*84)+'%');mote.style.setProperty('--y',(30+Math.random()*65)+'%');
+  mote.style.setProperty('--s',(2+Math.random()*4)+'px');mote.style.setProperty('--dx',(-45+Math.random()*90)+'px');
+  mote.style.setProperty('--dur',(0.7+Math.random()*0.8)+'s');mote.style.setProperty('--delay',(Math.random()*0.35)+'s');
+  loadingScreen.appendChild(mote);
+ }
+}
+function loadingFrame(now){
+ const elapsed=Math.min(now-loadStart,loadDuration),progress=elapsed/loadDuration;
+ loadingFill.style.width=(progress*100)+'%';
+ const nextCaption=Math.min(captions.length-1,Math.floor(progress*captions.length));
+ if(nextCaption!==captionIndex){captionIndex=nextCaption;loadingCaption.style.opacity='0';setTimeout(()=>{loadingCaption.textContent=captions[captionIndex];loadingCaption.style.opacity='1';},160);}
+ if(elapsed<loadDuration)requestAnimationFrame(loadingFrame);
+ else{
+  loadingFill.style.width='100%';createTransitionSparkles();loadingScreen.classList.add('spell-transition');
+  setTimeout(()=>{shopScreen.classList.remove('hidden');requestAnimationFrame(()=>shopScreen.classList.add('arriving'));},360);
+  setTimeout(()=>{loadingScreen.classList.add('hidden');loadingScreen.classList.remove('spell-transition');tavernReady=true;tavernStart();tavernSound('transition');},1650);
+ }
+}
+loadStart=performance.now();requestAnimationFrame(loadingFrame);
+
+const dialogueScript=[{"name": "메이린", "text": "…이제 오셨어요, 사장님?\n여신을 기다리게 하다니, 대단한 배짱이네요.", "pose": 2}, {"name": "메이린", "text": "닭 손질이랑 기름 준비는 끝냈어요.\n흥, 제가 안 하면 누가 하겠어요?", "pose": 2}, {"name": "메이린", "text": "딱히 사장님이 편했으면 해서 그런 건 아니거든요?", "pose": 0}, {"name": "메이린", "text": "그나저나 아침은 드셨어요?\n설마 또 거르고 온 건 아니죠?", "pose": 2}, {"name": "메이린", "text": "…치킨 한 조각 남겨 뒀으니까 드세요.\n그냥 맛을 확인해 달라는 거예요!", "pose": 1}, {"name": "메이린", "text": "뭐예요, 그 표정은?\n이상한 착각 하지 마세요!", "pose": 3}, {"name": "메이린", "text": "자, 이제 문 열어요.\n오늘도 잘 부탁해요, 사장님.", "pose": 1}];
+const meirinStandingImages=["./asset_08.png", "./asset_09.png", "./asset_06.png", "./meirin_blush.png"];
+let currentMeirinImage=-1;
+function changeMeirinStanding(){
+ let next=dialogueScript[dialogueIndex].pose;
+ if(next===currentMeirinImage)return;
+ currentMeirinImage=next;
+ character.style.opacity='0';
+ const nextSrc=meirinStandingImages[next];
+ setTimeout(()=>{character.src=nextSrc;requestAnimationFrame(()=>{requestAnimationFrame(()=>{character.style.opacity='1';});});},180);
+}
+let dialogueIndex=0,motionIndex=0,launchShown=false;
+const speaker=document.getElementById('speaker'),line=document.getElementById('line'),dialogueProgress=document.getElementById('dialogue-progress'),hint=document.getElementById('hint'),character=document.getElementById('character');
+function renderDialogue(){const item=dialogueScript[dialogueIndex];speaker.textContent=item.name;line.textContent=item.text;dialogueProgress.style.width=((dialogueIndex+1)/dialogueScript.length*100)+'%';changeMeirinStanding();}
+function reactCharacter(){const classes=['motion-a','motion-b','motion-c','motion-d'];character.classList.remove(...classes);void character.offsetWidth;character.classList.add(classes[motionIndex++%classes.length]);}
+function showLaunch(){
+ if(launchShown)return;launchShown=true;
+ const overlay=document.getElementById('launch-overlay');
+ overlay.classList.add('show');overlay.setAttribute('aria-hidden','false');
+ shopScreen.style.filter='blur(5px) brightness(.62)';
+ document.getElementById('dialogue-area').style.pointerEvents='none';
+ document.getElementById('restart').style.pointerEvents='none';
+}
+function nextDialogue(){
+ if(launchShown)return;
+ reactCharacter();
+ if(dialogueIndex<dialogueScript.length-1){dialogueIndex++;renderDialogue();}
+ else{hint.textContent='';showLaunch();}
+}
+const dialogue=document.getElementById('dialogue');
+dialogue.addEventListener('click',nextDialogue);
+dialogue.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nextDialogue();}});
+document.getElementById('restart').addEventListener('click',()=>{dialogueIndex=0;renderDialogue();reactCharacter();hint.textContent='';});
+renderDialogue();
+
+/* Game data: every discovered recipe uses exactly three ingredients. */
+const ingredients=[
+{id:'chicken',name:'달빛 닭고기',desc:'달이 뜬 밤에만 얻는 신선한 닭고기',image:'./asset_10.jpg'},
+{id:'salt',name:'수정 소금',desc:'맑은 수정 광맥에서 채취한 결정 소금',image:'./asset_11.jpg'},
+{id:'chili',name:'화룡 고추',desc:'입안에 불꽃을 피우는 매운 고추',image:'./asset_12.jpg'},
+{id:'honey',name:'황금벌꿀',desc:'황금벌이 모은 진하고 달콤한 꿀',image:'./asset_13.jpg'},
+{id:'herb',name:'요정 허브',desc:'은은한 마력을 품은 향긋한 허브',image:'./asset_14.jpg'},
+{id:'berry',name:'마력 베리',desc:'새콤달콤한 과즙이 풍부한 열매',image:'./asset_15.jpg'},
+{id:'garlic',name:'오우거 마늘',desc:'향이 강하고 감칠맛이 뛰어난 마늘',image:'./asset_16.jpg'},
+{id:'cheese',name:'슬라임 치즈',desc:'쫀득하게 늘어나는 부드러운 치즈',image:'./asset_17.jpg'},
+{id:'pepper',name:'그리핀 후추',desc:'톡 쏘는 향이 오래 남는 검은 후추',image:'./asset_18.jpg'},
+{id:'mushroom',name:'별빛 버섯',desc:'밤하늘처럼 반짝이는 감칠맛 버섯',image:'./asset_19.jpg'},
+{id:'lemon',name:'정령 레몬',desc:'상쾌한 산미를 지닌 작은 레몬',image:'./asset_20.jpg'},
+{id:'stardust',name:'별빛 결정',desc:'은은한 단맛과 반짝이는 마력을 품은 결정',image:'./asset_21.jpg'},
+];
+const recipes=[
+{id:'classic',name:'모험가의 기본 후라이드',icon:'🍗',need:['chicken', 'salt', 'pepper'],desc:"첫입은 소리부터 온다. 바삭, 하고 얇은 껍질이 부서진다.\n\n소금의 간은 얌전하고 후추는 뒤늦게 코끝을 간질인다. 화려한 장식은 없지만 닭고기 자체의 고소함이 정직하게 남는다.\n\n이런 기본기가 있는 집은 믿을 만하다. 한 조각 더 집어 들게 되는 맛이다.",image:'./asset_22.jpg'},
+{id:'fire',name:'화룡의 불꽃치킨',icon:'🔥',need:['chicken', 'chili', 'garlic'],desc:"붉은 양념이 표면에 단단히 달라붙어 있다. 처음에는 마늘의 묵직한 향, 다음에는 화룡 고추의 뜨거움이 혀끝을 밀고 들어온다.\n\n맵기만 한 맛은 아니다. 튀김옷 안쪽에 갇힌 육즙이 열기를 둥글게 감싸 준다. 물을 찾으면서도 손은 다음 조각으로 향한다.",image:'./asset_23.jpg'},
+{id:'honey',name:'황금벌 허니레몬치킨',icon:'🍯',need:['chicken', 'honey', 'lemon'],desc:"황금빛 윤기가 먼저 눈을 붙든다. 꿀의 단맛이 입술에 살짝 남는 순간 레몬의 산뜻함이 그 뒤를 정리한다.\n\n달고, 새콤하고, 마지막에는 닭껍질의 고소함이 돌아온다. 무겁게 끌고 가지 않는 균형. 한낮의 피로를 잊게 만드는 기분 좋은 한 접시다.",image:'./asset_24.jpg'},
+{id:'forest',name:'요정숲 버섯치킨',icon:'🌿',need:['chicken', 'herb', 'mushroom'],desc:"접시가 놓이자 숲의 향이 먼저 피어난다. 허브의 맑은 향 사이로 버섯의 깊은 감칠맛이 스며 있다.\n\n튀김옷은 바삭하지만 향은 놀랄 만큼 차분하다. 씹을수록 버섯의 풍미가 닭고기와 겹쳐진다. 숲속 오두막에서 늦은 점심을 먹는다면 이런 맛일까.",image:'./asset_25.jpg'},
+{id:'berry',name:'마력 베리 글레이즈 치킨',icon:'🫐',need:['chicken', 'berry', 'honey'],desc:"짙은 자주빛 소스가 튀김의 굴곡마다 반짝인다. 첫맛은 베리의 상큼한 산미, 곧이어 꿀의 둥근 단맛이 따라온다.\n\n새콤함이 기름진 여운을 말끔하게 끊어 주어 의외로 질리지 않는다. 달콤한데 가볍고, 화려한데 과하지 않다. 마지막 한 조각까지 색이 바래지 않는 메뉴다.",image:'./asset_26.jpg'},
+{id:'garlic',name:'오우거 갈릭페퍼치킨',icon:'🧄',need:['chicken', 'garlic', 'pepper'],desc:"마늘 향이 꽤 대담하다. 한입 베어 물면 바삭한 껍질 아래 진한 육즙이 터지고, 후추가 그 풍미를 또렷하게 세운다.\n\n마늘의 단맛이 뒤늦게 올라와 매운 향을 부드럽게 눌러 준다. 밥이 없어도 괜찮다. 다만 맥주 한 잔이 떠오르는 건 어쩔 수 없다.",image:'./asset_27.jpg'},
+{id:'cheese',name:'슬라임 폭포 치즈치킨',icon:'🧀',need:['chicken', 'cheese', 'stardust'],desc:"치즈가 길게 늘어나는 순간 이미 승부는 끝난 듯하다. 고소하고 부드러운 치즈가 바삭한 튀김옷을 감싸고, 별빛 결정의 은은한 단맛이 끝에 남는다.\n\n묵직하지만 짜증스럽지 않은 농도다. 뜨거울 때 먹어야 제맛이다. 식기 전에 한 조각 더, 그게 정답이다.",image:'./asset_28.jpg'},
+{id:'lemon',name:'정령의 허브레몬치킨',icon:'🍋',need:['chicken', 'lemon', 'herb'],desc:"레몬 껍질을 스친 듯 산뜻한 향이 먼저 지나간다. 허브가 그 향을 길게 이어 주고, 바삭한 닭껍질이 고소한 마침표를 찍는다.\n\n맛이 선명하지만 목소리를 높이지 않는다. 기름진 음식이 부담스러운 날에도 편하게 손이 간다. 입안을 환기해 주는 치킨이라는 표현이 딱 맞다.",image:'./asset_29.jpg'},
+{id:'pepper',name:'화산 후추 크런치치킨',icon:'🌋',need:['chicken', 'chili', 'pepper'],desc:"붉은 고추와 검은 후추가 표면을 빈틈없이 장악했다. 첫맛부터 강렬하고, 씹을수록 매운 향이 층층이 올라온다.\n\n그런데 튀김옷의 고소함이 그 자극을 받쳐 준다. 단순히 맵기만 했다면 두 조각은 무리였을 것이다. 정신이 번쩍 드는 맛, 이름값을 한다.",image:'./asset_30.jpg'},
+{id:'royal',name:'왕실의 별빛 치킨',icon:'✨',need:['chicken', 'honey', 'stardust'],desc:"금빛 코팅 위로 작은 별가루가 내려앉은 듯 반짝인다. 꿀의 은근한 단맛이 튀김의 고소함과 어울리고, 별빛 결정이 씹을 때마다 가벼운 단맛을 더한다.\n\n겉모습은 왕실의 연회 음식인데 맛은 의외로 편안하다. 격식을 차린 한 접시지만 손으로 들고 먹고 싶어진다.",image:'./asset_31.jpg'},
+{id:'crystal',name:'수정소금 크리스피치킨',icon:'💎',need:['chicken', 'salt', 'stardust'],desc:"투명한 결정 소금이 튀김 표면에서 반짝인다. 소금은 맛을 덮지 않고 닭고기의 단맛을 끌어낸다.\n\n별빛 결정이 아주 희미한 단맛을 남겨 뒷맛을 둥글게 만든다. 단순한 조합일수록 작은 차이가 크게 느껴진다. 바삭함과 간의 균형이 정확하다.",image:'./asset_32.jpg'},
+{id:'moon',name:'달빛 버섯 크림치킨',icon:'🍄',need:['chicken', 'mushroom', 'cheese'],desc:"크림이 버섯의 향을 감싸며 접시 위에 부드럽게 번진다. 첫입은 고소하고, 뒤이어 버섯의 깊은 감칠맛이 천천히 올라온다.\n\n치즈가 농도를 더하지만 닭고기의 결은 살아 있다. 따뜻한 밤, 창가에 앉아 천천히 먹고 싶은 맛이다. 서두르면 손해다.",image:'./asset_33.jpg'},
+{id:'dragon',name:'용암 베리 스파이시치킨',icon:'🌶️',need:['chicken', 'chili', 'berry'],desc:"붉은 소스의 첫인상은 사납다. 고추의 열기가 먼저 치고 올라오지만 베리의 산미가 곧바로 균형을 잡는다.\n\n맵고 새콤한 맛이 번갈아 나타나 입안이 지루할 틈이 없다. 뜨거운 불꽃을 삼킨 듯한데 뒷맛은 산뜻하다. 모험가들이 좋아할 만한 자극이다.",image:'./asset_34.jpg'},
+{id:'fairy',name:'요정의 달콤 허브치킨',icon:'🌸',need:['chicken', 'herb', 'honey'],desc:"달콤한 꿀 향 사이로 풀잎 같은 허브 향이 가볍게 스친다. 단맛이 앞서지만 오래 머물지 않고, 허브가 산뜻하게 정리해 준다.\n\n튀김옷은 여전히 바삭하고 속살은 촉촉하다. 디저트처럼 달기만 한 치킨이 아니라 식사로도 충분하다. 조용히 기분이 좋아지는 맛이다.",image:'./asset_35.jpg'},
+{id:'thunder',name:'천둥마늘 치즈치킨',icon:'⚡',need:['chicken', 'garlic', 'cheese'],desc:"마늘의 묵직한 향과 치즈의 고소함이 정면으로 부딪힌다. 그런데 이상하게도 어느 한쪽이 튀지 않는다.\n\n바삭한 껍질을 지나면 진한 풍미가 입안에 꽉 차고, 마지막에는 치즈의 부드러움이 남는다. 강한 맛을 좋아한다면 망설일 이유가 없다. 이름처럼 한 번 먹으면 존재감이 오래간다.",image:'./asset_36.jpg'},
+{id:'failed',name:'망한 치킨',need:[],desc:'접시가 놓이기도 전에 탄 냄새가 코끝을 찌른다. 검게 변한 튀김옷은 바삭함보다는 숯에 가깝고, 재료의 향은 어디론가 사라졌다.\n\n한입 맛볼 용기보다는 다시 조리할 용기가 필요한 메뉴다. 실패도 언젠가 훌륭한 레시피를 완성하는 밑거름이 되겠지.',image:'./asset_37.svg'},
+];
+const discovered=new Set();
+let codexCelebrated=false;
+function finishCookingResult(){
+ if(!codexCelebrated&&recipes.every(r=>discovered.has(r.id))){renderKitchen();openCodex();return;}
+ closeModal();setTimeout(renderKitchen,210);
+}
+let selectedIngredients=[],activeZone='kitchen',newRecipeNotice=false,isCooking=false;
+const zoneContent=document.getElementById('zone-content'),zoneBg=document.getElementById('zone-bg'),modalRoot=document.getElementById('modal-root');
+const imgKitchen='./asset_02.png';
+const imgOffice='./asset_38.png';
+const imgWarehouse='./asset_39.jpg';
+function ingredientById(id){return ingredients.find(x=>x.id===id);}
+let zoneTransitionTimer=null;
+function renderZone(){tavernSound("transition");
+ document.querySelectorAll('.zone-tab').forEach(b=>b.classList.toggle('active',b.dataset.zone===activeZone));
+ const nextBg=`linear-gradient(180deg,#1b120b32,#1a100bd9),url("${activeZone==='kitchen'?imgKitchen:activeZone==='office'?imgOffice:imgWarehouse}")`;
+ zoneContent.classList.remove('zone-enter');
+ zoneContent.classList.add('zone-leave');
+ zoneBg.classList.add('bg-shift');
+ if(zoneTransitionTimer)clearTimeout(zoneTransitionTimer);
+ zoneTransitionTimer=setTimeout(()=>{
+  zoneBg.style.backgroundImage=nextBg;
+  if(activeZone==='kitchen')renderKitchen();
+  if(activeZone==='office')renderOffice();
+  if(activeZone==='warehouse')renderWarehouse();
+  zoneContent.classList.remove('zone-leave');
+  void zoneContent.offsetWidth;
+  zoneContent.classList.add('zone-enter');
+  zoneBg.classList.remove('bg-shift');
+ },170);
+}
+function codexButton(){return `<button class="codex-button" id="open-codex"><span class="book-icon">📖</span> 도감 <span class="notice-dot ${newRecipeNotice?'on':''}">!</span></button>`;}
+function renderKitchen(){
+ zoneContent.innerHTML=`
+  <div class="zone-heading kitchen-heading">
+   <div class="heading-main"><div class="zone-title">🍳 부엌</div>${codexButton()}</div>
+   <div class="zone-subtitle">닭고기와 두 가지 재료를 조합해 새로운 치킨을 개발하세요.</div>
+  </div>
+  <div class="kitchen-layout">
+   <section class="game-card pot-card">
+    <div class="pot-label">✦ 마법의 대형 가마솥 ✦</div>
+    <div class="cauldron"><img class="cauldron-art" src="./asset_40.png" alt="금빛 장식이 새겨진 대형 판타지 가마솥"></div>
+    <div class="pot-status" id="pot-status">재료를 3개 선택해 주세요. (${selectedIngredients.length}/3)</div>
+    <div class="selected-ingredients" id="selected-pills">${selectedIngredients.map(id=>`<span class="selected-pill"><i class="pill-art" style="background-image:url('${ingredientById(id).image}')"></i>${ingredientById(id).name}</span>`).join('')}</div>
+    <div class="cook-action"><button class="gold-button" id="make-chicken" ${selectedIngredients.length!==3?'disabled':''}>🍗 치킨 만들기</button><button class="ghost-button" id="clear-selection">초기화</button></div>
+   </section>
+   <section class="game-card ingredient-card">
+    <h3 class="section-label">✧ 식재료 선택 · 3개</h3>
+    <div class="ingredient-grid">${ingredients.map(i=>`<button class="ingredient-option ${selectedIngredients.includes(i.id)?'selected':''}" data-ing="${i.id}" ${selectedIngredients.length===3&&!selectedIngredients.includes(i.id)?'disabled':''}><span class="ingredient-art" style="background-image:url('${i.image}')"></span><span class="iname">${i.name}</span></button>`).join('')}</div>
+   </section>
+  </div>`;
+ document.getElementById('open-codex').onclick=openCodex;
+ document.querySelectorAll('[data-ing]').forEach(b=>b.onclick=()=>toggleIngredient(b.dataset.ing));
+ document.getElementById('clear-selection').onclick=()=>{if(isCooking)return;selectedIngredients=[];renderKitchen();};
+ document.getElementById('make-chicken').onclick=makeChicken;
+}
+function shakeCauldron(kind='soft'){
+ const card=document.querySelector('.pot-card');
+ if(!card)return;
+ card.classList.remove('shake-soft','shake-hard');
+ void card.offsetWidth;
+ card.classList.add(kind==='hard'?'shake-hard':'shake-soft');
+ setTimeout(()=>card.classList.remove('shake-soft','shake-hard'),kind==='hard'?1000:460);
+}
+function toggleIngredient(id){
+ if(isCooking)return;
+ if(selectedIngredients.includes(id))selectedIngredients=selectedIngredients.filter(x=>x!==id);
+ else if(selectedIngredients.length<3)selectedIngredients.push(id);
+ renderKitchen();
+ shakeCauldron('soft');
+}
+function cookingScene(success){
+ const pot=document.querySelector('.pot-card .cauldron');if(!pot)return;
+ const layer=document.createElement('div');layer.className='cook-scene '+(success?'cook-good':'cook-bad');layer.setAttribute('aria-hidden','true');
+ layer.innerHTML='<div class="cook-heat"></div><div class="cook-flash"></div>'+Array.from({length:7},(_,i)=>`<i class="cook-steam" style="--i:${i};--x:${(i-3)*11}%"></i>`).join('');
+ pot.appendChild(layer);pot.classList.add('cook-active');tavernSound('cooking');
+ setTimeout(()=>{layer.remove();pot.classList.remove('cook-active');},1650);
+}
+function makeChicken(){
+ if(selectedIngredients.length!==3||isCooking)return;
+ isCooking=true;
+ const chosen=[...selectedIngredients];
+ const found=recipes.find(r=>r.id!=='failed'&&r.need.every(id=>chosen.includes(id))&&chosen.every(id=>r.need.includes(id)));
+ const button=document.getElementById('make-chicken');
+ if(button){button.disabled=true;button.textContent='조리하는 중…';}
+ cookingScene(!!found);
+ setTimeout(()=>{
+  selectedIngredients=[];
+  isCooking=false;
+  if(found){
+   const fresh=!discovered.has(found.id);
+   discovered.add(found.id);
+   newRecipeNotice=newRecipeNotice||fresh;
+   showResult(found,fresh);
+  }else{
+   tavernSound('failure');const failed=recipes.find(r=>r.id==='failed');newRecipeNotice=newRecipeNotice||!discovered.has(failed.id);discovered.add(failed.id);
+   showModal(`<div class="modal-head"><div class="modal-title">조합 실패</div><button class="close-button" id="close-modal">×</button></div><img class="result-food-image" src="${failed.image}" alt="망한 치킨"><div class="result-message"><h3>망한 치킨</h3><div class="recipe-detail-copy">${failed.desc}</div><br>으앗, 이건 무슨 냄새죠?!<br>아직 알맞은 조합을 찾지 못했어요.<br>닭고기와 두 가지 재료를 조합해 새로운 치킨을 찾아보세요.</div><div class="cook-action"><button class="gold-button" id="result-ok">다시 도전</button></div>`);
+   document.getElementById('close-modal').onclick=finishCookingResult;
+   document.getElementById('result-ok').onclick=finishCookingResult;
+  }
+ },1650);
+}
+function showResult(recipe,fresh){tavernSound("success");
+ showModal(`<div class="modal-head"><div class="modal-title">${fresh?'새로운 치킨 발견!':'치킨 조리 성공!'}</div><button class="close-button" id="close-modal">×</button></div>
+ <img class="result-food-image" src="${recipe.image}" alt="${recipe.name}"><div class="result-message"><h3>${recipe.name}</h3><div class="recipe-detail-copy">${recipe.desc}</div></div>
+ <div class="cook-action"><button class="gold-button" id="result-ok">확인</button></div>`);
+ document.getElementById('close-modal').onclick=finishCookingResult;document.getElementById('result-ok').onclick=finishCookingResult;
+}
+function showModal(content){tavernSound("open");modalRoot.innerHTML=`<div class="modal-backdrop" id="modal-backdrop"><div class="modal-panel">${content}</div></div>`;document.getElementById('modal-backdrop').addEventListener('click',e=>{if(e.target.id==='modal-backdrop'){if(document.getElementById('result-ok'))finishCookingResult();else closeModal();}});}
+function closeModal(){
+ const backdrop=document.getElementById('modal-backdrop');
+ if(!backdrop){modalRoot.innerHTML='';return;}
+ tavernSound('close');backdrop.classList.add('modal-closing');
+ setTimeout(()=>{if(backdrop.parentNode)modalRoot.innerHTML='';},200);
+}
+function openCodex(){
+ newRecipeNotice=false;
+ const count=discovered.size,total=recipes.length,pct=Math.round(count/total*100);
+ showModal(`<div class="modal-head"><div><div class="modal-title">치킨 도감</div><small style="color:#d9bd91">개발 진척도 ${count} / ${total}종</small></div><button class="close-button" id="close-modal">×</button></div>
+ <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+ <div class="recipe-grid codex-grid">${recipes.map(r=>{const found=discovered.has(r.id);return `<button type="button" class="recipe-tile codex-tile ${found?'':'locked'}" data-recipe="${r.id}" ${found?'':'disabled'}><div class="recipe-art" style="background-image:url('${found?r.image:''}')">${found?'':'?'}</div><strong>${found?r.name:'미발견 메뉴'}</strong></button>`}).join('')}</div>`);
+ document.getElementById('close-modal').onclick=()=>{closeModal();renderKitchen();};
+ document.querySelectorAll('[data-recipe]').forEach(btn=>btn.addEventListener('click',()=>{const recipe=recipes.find(r=>r.id===btn.dataset.recipe);if(recipe&&discovered.has(recipe.id))openRecipeDetail(recipe);}));
+ if(!codexCelebrated&&recipes.every(r=>discovered.has(r.id))){
+  codexCelebrated=true;
+  const backdrop=document.getElementById('modal-backdrop');
+  backdrop.inert=true;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{backdrop.classList.add('pact-sign-transition');setTimeout(()=>openPactDialogue([
+   ['사장님! 사장님!! 드디어 치킨 도감을 전부 채웠어요!',1],
+   ['아니, 망한 치킨까지 굳이 기록할 필요는 없었잖아요?!',2],
+   ['그래도 처음엔 닭 한 마리 튀기는 것도 막막했는데… 정말 대단하네요.',0],
+   ['이 정도면 아르카디아 최고의 치킨집이 되는 것도 꿈은 아니겠어요!',1],
+   ['…앞으로도 사장님 옆에서 함께 일할 수 있으면 좋겠어요.',3],
+   ['아, 물론 직원으로서 하는 말이에요!! 이상한 착각 하지 마세요!',3],
+   ['자, 오늘도 힘내서 장사해 봐요, 사장님!',1]
+  ]),420);}));
+ }
+
+}
+function openRecipeDetail(recipe){
+ showModal(`<div class="modal-head"><div class="modal-title">${recipe.name}</div><button class="close-button" id="close-modal">×</button></div>
+ <img class="detail-food-image" src="${recipe.image}" alt="${recipe.name}">
+ <div class="recipe-detail-copy">${recipe.desc.split('\n\n').map(paragraph=>`<p>${paragraph}</p>`).join('')}</div>
+ <div class="recipe-detail-ingredients">사용 재료 · ${recipe.id==='failed'?'도감에 등록되지 않은 재료 조합':recipe.need.map(id=>ingredientById(id).name).join(' + ')}</div>
+ <div class="cook-action"><button class="gold-button" id="back-codex">도감으로 돌아가기</button></div>`);
+ document.getElementById('close-modal').onclick=()=>{closeModal();setTimeout(openCodex,210);};
+ document.getElementById('back-codex').onclick=()=>{closeModal();setTimeout(openCodex,210);};
+}
+const officeBookImage='./asset_41.png';
+
+const officeLoreBooks=[
+ {title:'이세계 개론',category:'세계관',mark:'✦',pages:[
+  ['세계의 첫 장','이 세계의 이름은 아르카디아. 오래된 노래와 전승에 따르면, 태초에는 거대한 바다와 끝없는 하늘만이 있었다고 한다.\n\n창조의 여신 아르테미아가 별의 파편을 모아 땅을 빚었고, 그 땅은 네 개의 거대한 대륙으로 나뉘었다.\n\n대륙마다 기후와 풍토가 다르고, 그곳에 뿌리내린 사람들의 생활 방식도 제각각이다.'],
+  ['네 대륙','북쪽의 설원, 동쪽의 숲과 평야, 서쪽의 오래된 왕국들, 남쪽의 화산과 수정 지대.\n\n네 대륙은 바다와 교역로로 이어져 있다. 먼 곳의 소식은 상인과 모험가들의 입을 통해 이곳까지 전해진다.']
+ ]},
+ {title:'대륙과 국가',category:'지리',mark:'♜',pages:[
+  ['대륙의 경계','아르카디아의 지도에는 네 개의 대륙이 그려져 있다. 각 대륙은 여러 왕국과 도시국가, 자치령으로 나뉘며 국경은 시대에 따라 바뀌기도 한다.\n\n지도에 그려진 경계는 현재 알려진 정보에 따른 것이므로, 외딴 지역에는 아직 기록되지 않은 마을과 길이 남아 있을 수 있다.'],
+  ['길과 교역','대륙을 잇는 주요 교역로는 육로와 항로로 나뉜다. 소금과 향신료, 약초, 광물은 지역마다 생산량이 달라 상인들이 먼 길을 오가는 이유가 된다.\n\n여행자에게 여관과 시장은 길을 찾는 데 중요한 이정표다.']
+ ]},
+ {title:'종족 도감',category:'종족',mark:'♞',pages:[
+  ['다양한 이웃들','인간 외에도 엘프, 드워프, 수인, 마족 등 다양한 종족이 여러 지역에서 살아간다.\n\n숲과 가까운 곳에 정착한 종족도 있고, 산맥 깊은 곳에서 광물을 캐며 살아가는 종족도 있다. 외형과 수명, 관습은 서로 다르지만 모두 각자의 방식으로 삶을 이어간다.'],
+  ['말과 관습','같은 종족이라도 지역과 가문에 따라 인사법과 식문화가 다르다. 낯선 손님을 만났을 때는 먼저 상대의 관습을 살피는 편이 좋다.\n\n음식은 서로 다른 문화를 이해하는 가장 쉬운 시작점이기도 하다.']
+ ]},
+ {title:'마법과 마력',category:'마법',mark:'✧',pages:[
+  ['마력의 흐름','마법은 세계 곳곳에 흐르는 마력을 일정한 방식으로 다루는 기술이다. 마력은 사람과 자연, 광물과 식물에도 조금씩 깃들어 있다.\n\n마법을 쓰는 방식은 종족과 지역, 배운 학파에 따라 다르다. 누구나 작은 불빛을 만드는 기초 마법부터 익힐 수 있는 것은 아니다.'],
+  ['마력 광물','마력이 응축된 광물은 도구와 장신구, 조명 장치 등에 쓰인다. 빛을 머금은 수정은 어두운 곳을 밝히고, 열을 품은 광석은 난방과 조리에 활용되기도 한다.']
+ ]},
+ {title:'음식과 식문화',category:'문화',mark:'♨',pages:[
+  ['식탁 위의 차이','대륙마다 즐겨 먹는 음식은 다르다. 북쪽에서는 보존식과 따뜻한 수프가 발달했고, 숲이 많은 지역에서는 버섯과 허브를 이용한 요리가 흔하다.\n\n향신료와 조리법은 상인들의 이동을 따라 퍼져나가며 새로운 음식 문화를 만들어 낸다.'],
+  ['닭고기의 쓰임','닭고기는 여러 지역에서 친숙하게 쓰이는 식재료다. 굽거나 삶는 조리법이 일반적이지만, 향신료와 곁들이는 재료는 지역마다 다르다.\n\n바삭하게 튀긴 닭고기는 아직 이곳에서 낯선 방식일지도 모른다.']
+ ]}
+];
+const officeContinents=[
+ {name:'노르드라 대륙',region:'북부 설원',symbol:'❄️',className:'atlas-north',art:'./asset_42.jpg',desc:'북쪽 바다와 만년설 산맥을 품은 추운 대륙. 짧은 여름 동안만 초원이 드러나며, 사람들은 혹독한 겨울을 견디기 위해 목축과 어업, 보존식 문화가 발달했다.\n\n빙하 아래에는 오래된 광맥과 폐허가 잠들어 있다고 전해진다.',cities:'서리항 · 백야 요새 · 설풍 마을'},
+ {name:'엘라린 대륙',region:'동부 숲과 평야',symbol:'🌿',className:'atlas-east',art:'./asset_43.jpg',desc:'넓은 평야와 울창한 숲, 완만한 강줄기가 이어지는 풍요로운 대륙. 농업과 목축이 발달했고 여러 종족이 크고 작은 도시와 마을을 이루며 살아간다.\n\n상업과 문화가 활발해 대륙 간 교역의 중심지로 꼽힌다.',cities:'아르덴 왕도 · 루미나 숲길 · 은하수 항구'},
+ {name:'바라트 대륙',region:'서부 고원과 사막',symbol:'🏜️',className:'atlas-west',art:'./asset_44.jpg',desc:'오래된 왕국과 넓은 고원, 건조한 사막이 공존하는 대륙. 돌로 지은 성채와 오래된 유적이 많으며, 장거리 대상들이 오아시스를 따라 이동한다.\n\n금속 세공과 유리 공예, 향신료 거래가 발달했다.',cities:'황금문 성채 · 모래바람 시장 · 카르둠 유적'},
+ {name:'그라디스 대륙',region:'남부 화산과 수정 지대',symbol:'🔥',className:'atlas-south',art:'./asset_45.jpg',desc:'화산과 온천, 수정 광맥이 넓게 분포한 남쪽 대륙. 땅속 마력이 강하게 흐르는 지역이 있어 독특한 광물과 식물이 자란다.\n\n위험한 지형이 많지만 희귀한 재료를 찾는 채집꾼과 연구자들이 끊임없이 찾아온다.',cities:'홍염 항구 · 수정 협곡 · 잿빛 분지'}
+];
+function openBookcase(){
+ const shelf=officeLoreBooks.map((b,i)=>`<button type="button" class="lore-volume volume-${i}" data-book-index="${i}"><span class="volume-pages"></span><span class="volume-spine"><span class="volume-ornament">${b.mark}</span><strong>${b.title}</strong><small>${b.category}</small></span></button>`).join('');
+ const content=`<div class="modal-head"><div class="modal-title">작은 서재</div><button type="button" class="close-button" id="close-modal">×</button></div><div class="lore-library"><div class="lore-library-label">THE ARCADIA LIBRARY</div><div class="lore-stack">${shelf}</div><div class="lore-shelf-edge"></div></div><div class="lore-hint">책등을 터치하여 기록을 펼쳐보세요.</div>`;
+ const bind=()=>{document.getElementById('close-modal').onclick=closeModal;document.querySelectorAll('[data-book-index]').forEach(btn=>btn.onclick=()=>openLoreBook(Number(btn.dataset.bookIndex),0));};
+ if(document.querySelector('.modal-panel'))updateOfficeModal(content,bind);else{showModal(content);bind();}
+}
+function openLoreBook(index,page){
+ const b=officeLoreBooks[index];
+ const content=`<div class="modal-head"><div class="modal-title">${b.title}</div><button type="button" class="close-button" id="close-modal">×</button></div><div class="lore-reader"><div class="lore-binding"><article class="lore-paper" id="lore-paper"></article></div><div class="lore-controls"><button id="book-prev" aria-label="이전 쪽">‹</button><span id="lore-counter"></span><button id="book-next" aria-label="다음 쪽">›</button></div></div><button type="button" class="lore-return" id="book-back">서가로 돌아가기</button>`;
+ const bind=()=>{
+ const paper=document.getElementById('lore-paper'),prev=document.getElementById('book-prev'),next=document.getElementById('book-next');let current=page,busy=false,x=0,y=0;
+ function render(){const p=b.pages[current];paper.innerHTML=`<div class="lore-running">ARCADIA · ${b.category}</div><div class="lore-flourish">${b.mark}</div><h3>${p[0]}</h3><div class="lore-rule"></div><div class="lore-prose">${p[1].split('\n\n').map(t=>`<p>${t}</p>`).join('')}</div><footer>— ${String(current+1).padStart(2,'0')} —</footer>`;document.getElementById('lore-counter').textContent=`${current+1} / ${b.pages.length}`;prev.disabled=current===0;next.disabled=current===b.pages.length-1;}
+ function turn(d){if(busy||current+d<0||current+d>=b.pages.length)return;busy=true;tavernSound("paper");paper.classList.add(d>0?'turn-forward':'turn-back');setTimeout(()=>{current+=d;render();paper.classList.remove('turn-forward','turn-back');paper.classList.add('turn-in');setTimeout(()=>{paper.classList.remove('turn-in');busy=false;},240);},220);}
+ prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);document.getElementById('close-modal').onclick=closeModal;document.getElementById('book-back').onclick=openBookcase;
+ paper.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY;},{passive:true});paper.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)turn(dx<0?1:-1);},{passive:true});render();
+ };updateOfficeModal(content,bind);
+}
+const officeWorldMapImage='./asset_46.png';
+
+function updateOfficeModal(content,afterRender){tavernSound("transition");
+ const panel=document.querySelector('.modal-panel');
+ if(!panel){showModal(content);if(afterRender)afterRender();return;}
+ panel.classList.add('office-page-transition','is-leaving');
+ window.setTimeout(()=>{
+  panel.innerHTML=content;
+  panel.classList.remove('is-leaving');
+  if(typeof afterRender==='function')afterRender();
+ },160);
+}
+function openWorldAtlas(selected=-1){
+ const selectedContinent=selected<0?null:officeContinents[selected];
+ const categories=officeContinents.map((c,i)=>`<button type="button" class="office-atlas-category ${i===selected?'active':''}" data-continent="${i}">${c.symbol} ${c.name}</button>`).join('');
+ const detail=selectedContinent?`
+  <div class="office-continent-detail">
+   <img class="office-continent-art" src="${selectedContinent.art}" alt="${selectedContinent.name} 전경 일러스트">
+   <h3>${selectedContinent.name}</h3><div class="office-atlas-caption">${selectedContinent.region}</div>
+   <p>${selectedContinent.desc}</p><div class="office-atlas-caption"><strong>주요 거점</strong><br>${selectedContinent.cities}</div>
+  </div>`:`<div class="office-note">아래 대륙 이름을 선택하면 해당 지역의 전경과 설명을 확인할 수 있어.</div>`;
+ const content=`<div class="modal-head"><div class="modal-title compact-category-title">🗺️ 아르카디아 세계지도</div><button type="button" class="close-button" id="close-modal">×</button></div>
+ <div class="office-atlas-shell">
+  
+  <img class="office-world-map-art" src="${officeWorldMapImage}" alt="아르카디아 전체 세계지도">
+  <div class="office-atlas-category-list">${categories}</div>
+  ${detail}
+ </div>
+ <div class="cook-action"><button type="button" class="gold-button" id="office-object-close">닫기</button></div>`;
+ const bind=()=>{
+  const close=document.getElementById('close-modal');if(close)close.onclick=closeModal;
+  const done=document.getElementById('office-object-close');if(done)done.onclick=closeModal;
+  document.querySelectorAll('.office-atlas-category[data-continent]').forEach(btn=>{
+   btn.onclick=()=>openWorldAtlas(Number(btn.dataset.continent));
+  });
+ };
+ if(document.querySelector('.modal-panel'))updateOfficeModal(content,bind);
+ else {showModal(content);bind();}
+}
+
+const GUESTBOOK_STORAGE_KEY='isekaiChickenShop_guestbook_v1';
+
+function guestbookEscape(value){
+ return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function guestbookLoad(){
+ try{const raw=localStorage.getItem(GUESTBOOK_STORAGE_KEY);const parsed=raw?JSON.parse(raw):[];return Array.isArray(parsed)?parsed:[];}
+ catch(e){return [];}
+}
+function guestbookSave(posts){
+ try{localStorage.setItem(GUESTBOOK_STORAGE_KEY,JSON.stringify(posts));return true;}
+ catch(e){return false;}
+}
+function guestbookDate(ts){
+ const d=new Date(ts);
+ if(Number.isNaN(d.getTime()))return '';
+ return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function openGuestbook(){renderGuestbook();}
+function renderGuestbook(){
+ const posts=guestbookLoad().sort((a,b)=>b.createdAt-a.createdAt);
+ const list=posts.length?posts.map(post=>`
+  <article class="guestbook-post">
+   <div class="guestbook-post-head"><span class="guestbook-post-author">✦ ${guestbookEscape(post.name)}</span><time class="guestbook-post-date">${guestbookDate(post.createdAt)}</time></div>
+   ${post.title?`<h3 class="guestbook-post-title">${guestbookEscape(post.title)}</h3>`:''}
+   <p class="guestbook-post-body">${guestbookEscape(post.body)}</p>
+   <button type="button" class="guestbook-delete" data-delete-post="${guestbookEscape(post.id)}">이 글 지우기</button>
+  </article>`).join(''):`<div class="guestbook-empty">아직 남겨진 방명록이 없어.<br>이곳에 첫 번째 인사를 남겨줘!</div>`;
+ showModal(`<div class="modal-head"><div class="modal-title compact-category-title">📌 모험가들의 방명록</div><button class="close-button" id="close-modal">×</button></div>
+  <div class="guestbook-shell">
+   <div class="guestbook-hero"><div class="guestbook-hero-copy"><strong>모험가들의 작은 쉼터</strong><span>가게를 찾아온 모험가들의 인사와 이야기를 남겨보세요.</span></div></div>
+   <div class="guestbook-toolbar"><span class="guestbook-count">남겨진 방명록 ${posts.length}개</span><button type="button" class="guestbook-write-btn" id="guestbook-write">✎ 글 남기기</button></div>
+   <div class="guestbook-list">${list}</div>
+   
+  </div>`);
+ document.getElementById('close-modal').onclick=closeModal;
+ document.getElementById('guestbook-write').onclick=openGuestbookForm;
+ document.querySelectorAll('[data-delete-post]').forEach(btn=>btn.onclick=()=>{
+  const id=btn.dataset.deletePost;
+  guestbookSave(guestbookLoad().filter(p=>p.id!==id));
+  renderGuestbook();
+ });
+}
+function openGuestbookForm(){
+ showModal(`<div class="modal-head"><div class="modal-title">✎ 새 글 작성</div><button class="close-button" id="close-modal">×</button></div>
+  <form class="guestbook-form" id="guestbook-form">
+   <div class="guestbook-field"><label for="guestbook-name">작성자</label><input id="guestbook-name" maxlength="18" placeholder="이름 또는 별명" required></div>
+   <div class="guestbook-field"><label for="guestbook-title">제목 <span class="guestbook-help">(선택)</span></label><input id="guestbook-title" maxlength="50" placeholder="글 제목을 적어주세요"></div>
+   <div class="guestbook-field"><label for="guestbook-body">내용</label><textarea id="guestbook-body" maxlength="1000" placeholder="이곳에 자유롭게 이야기를 남겨주세요." required></textarea></div>
+   <div class="guestbook-help">최대 1,000자까지 작성할 수 있어. 등록한 글은 현재 브라우저에 저장돼.</div>
+   <div class="guestbook-form-actions"><button type="button" class="ghost-button" id="guestbook-cancel">취소</button><button type="submit" class="gold-button">등록하기</button></div>
+  </form>`);
+ document.getElementById('close-modal').onclick=closeModal;
+ document.getElementById('guestbook-cancel').onclick=renderGuestbook;
+ document.getElementById('guestbook-form').onsubmit=e=>{
+  e.preventDefault();
+  const name=document.getElementById('guestbook-name').value.trim();
+  const title=document.getElementById('guestbook-title').value.trim();
+  const body=document.getElementById('guestbook-body').value.trim();
+  if(!name||!body)return;
+  const posts=guestbookLoad();
+  posts.push({id:`gb-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,name,title,body,createdAt:Date.now()});
+  if(!guestbookSave(posts)){alert('브라우저 저장 공간에 기록하지 못했어.');return;}
+  renderGuestbook();
+ };
+}
+
+
+function openPactDialogue(customLines){
+ if(document.getElementById('pact-scene'))return;
+ const lines=customLines||[
+ ['사장님? 그 맹약서는 갑자기 왜 꺼내신 거예요?',2],
+ ['자, 잠깐만요! 설마 이제 와서 없던 일로 하려는 건 아니죠?!',2],
+ ['…아니라고요? 흥, 괜히 놀랐잖아요.',0],
+ ['처음에는 여신인 제가 닭이나 튀겨야 한다는 게 정말 싫었는데…',2],
+ ['요즘은 사장님이랑 이렇게 지내는 것도… 조금은 즐거운 것 같고…',3],
+ ['아, 아무것도 아니에요!! 그만 쳐다보고 얼른 닭이나 튀겨요, 사장님!',3]];
+ const scene=document.createElement('section');scene.id='pact-scene';scene.setAttribute('aria-label','메이린과의 대화');
+ scene.innerHTML=`<img id="pact-scene-character" alt="메이린"><section id="pact-scene-dialogue-area"><div id="pact-scene-dialogue" role="button" tabindex="0" aria-label="다음 대사"><div id="pact-scene-inner-corners"></div><div id="pact-scene-dialogue-progress"></div><div id="pact-scene-speaker">메이린</div><div id="pact-scene-line" aria-live="polite"></div></div></section>`;
+ document.body.appendChild(scene);let index=0,ending=false;const portrait=scene.querySelector('img'),box=scene.querySelector('[role=button]');
+ function render(){portrait.src=meirinStandingImages[lines[index][1]];scene.querySelector('#pact-scene-line').textContent=lines[index][0];scene.querySelector('#pact-scene-dialogue-progress').style.width=((index+1)/lines.length*100)+'%';portrait.classList.remove('motion-a','motion-b');void portrait.offsetWidth;portrait.classList.add(index%2?'motion-b':'motion-a');}
+ function advance(){if(ending)return;if(index<lines.length-1){index++;render();}else{ending=true;scene.classList.remove('visible');setTimeout(()=>{scene.remove();const backdrop=document.getElementById("modal-backdrop");if(backdrop){backdrop.classList.remove("pact-sign-transition");backdrop.inert=false;}},400);}}
+ box.addEventListener('click',advance);box.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tavernSound('click');advance();}});render();requestAnimationFrame(()=>scene.classList.add('visible'));box.focus({preventScroll:true});
+}
+
+function openReincarnationPact(){
+ showModal(`<div class="modal-head"><div class="modal-title compact-category-title">전생 맹약</div><button class="close-button" id="close-modal" aria-label="닫기">×</button></div>
+ <article class="pact-paper"><div class="pact-kicker">ARCANE COVENANT</div><div class="pact-title">전생 맹약서</div><div class="pact-rule"></div>
+ <p class="pact-intro">아르카디아로의 전생에 앞서, 여신 메이린은 전생자에게 세 가지 소원을 허락하였다. 이에 전생자가 청한 바를 아래와 같이 기록한다.</p>
+ <section class="pact-clause"><h3><b>I.</b> 언어의 축복</h3><p>전생자가 듣고 말하는 모든 언어는 아르카디아의 언어로 자동 번역되며, 서로의 뜻을 이해하는 데 어려움이 없도록 한다.</p></section>
+ <section class="pact-clause"><h3><b>II.</b> 생업의 터전과 소환</h3><p>전생자에게 가게를 운영할 수 있는 집 한 채를 제공하며, 치킨과 조리용 기름을 소환할 수 있는 능력을 부여한다.</p><div class="pact-note">하루 100마리!!<br>그 이상은 안 돼!!<small>― 메이린의 추가 기재</small></div></section>
+ <section class="pact-clause"><h3><b>III.</b> 여신의 고용</h3><p>여신 메이린을 전생자가 운영하는 치킨집의 아르바이트 직원으로 고용한다. 메이린은 맹약자를 ‘사장님’이라 칭한다.</p><div class="pact-note pact-protest">안 돼애!!<br>누구 맘대로오오!!!</div></section>
+ <p class="pact-end">이상의 세 가지 소원을 전생의 맹약으로 기록하며, 그 효력은 아르카디아에 도착하는 순간부터 발한다.</p><div class="pact-signatures"><div class="pact-signer">맹약자<canvas id="pact-sign" width="600" height="220" aria-label="손가락으로 서명하는 칸"></canvas><div class="pact-sign-actions"><button id="pact-clear" type="button">다시 쓰기</button><button id="pact-save" type="button">서명 확정</button></div><div id="pact-status" role="status">이곳에 직접 서명하세요.</div></div><div class="pact-seal" aria-label="맹약의 봉인">✦</div><div>보증자<strong>메이린</strong></div></div></article>`);
+
+ const canvas=document.getElementById('pact-sign'), ctx=canvas.getContext('2d'), status=document.getElementById('pact-status'), save=document.getElementById('pact-save');
+ const key='arcadia-pact-signature-v3'; try{localStorage.removeItem('arcadia-pact-signature-v1');localStorage.removeItem('arcadia-pact-signature-v2');}catch(e){} let drawing=false, ink=false, revision=0;
+ ctx.strokeStyle='#50321e';ctx.fillStyle='#50321e';ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';save.disabled=true;
+ const point=e=>{const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height];};
+ canvas.addEventListener('pointerdown',e=>{if(drawing)return;e.preventDefault();revision++;drawing=true;ink=true;save.disabled=false;canvas.setPointerCapture(e.pointerId);const [x,y]=point(e);ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(x,y);status.textContent='서명 후 확정해 주세요.';});
+ canvas.addEventListener('pointermove',e=>{if(!drawing)return;ctx.lineTo(...point(e));ctx.stroke();});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,()=>{drawing=false;});
+ document.getElementById('pact-clear').onclick=()=>{revision++;try{localStorage.removeItem(key);}catch(e){}ctx.clearRect(0,0,canvas.width,canvas.height);ink=false;save.disabled=true;status.textContent='새 서명을 작성하세요.';};
+ save.onclick=()=>{if(!ink)return;try{localStorage.setItem(key,canvas.toDataURL('image/png'));status.textContent='맹약이 기록되었습니다.';save.disabled=true;const backdrop=document.getElementById('modal-backdrop');if(backdrop){backdrop.classList.add('pact-sign-transition');backdrop.inert=true;}setTimeout(openPactDialogue,420);}catch(e){status.textContent='이 브라우저에서는 서명을 저장할 수 없습니다.';}};
+ try{const stored=localStorage.getItem(key);if(stored){const img=new Image();img.onload=()=>{if(revision)return;ctx.drawImage(img,0,0);ink=true;save.disabled=false;status.textContent='기록된 맹약자 서명';};img.src=stored;}}catch(e){}
+ document.getElementById('close-modal').onclick=closeModal;
+}
+
+function openOfficeObject(kind){
+ if(kind==='pact'){openReincarnationPact();return;}
+ if(kind==='jukebox'){openJukebox();return;}
+ if(kind==='bookshelf'){openBookcase();return;}
+ if(kind==='map'){openWorldAtlas();return;}
+ if(kind==='board'){openGuestbook();return;}
+ if(kind==='ledger'){openCharacterDirectory();return;}
+ const entries={
+  board:{title:'가게 게시판',icon:'📌',paragraphs:['가게 운영에 필요한 메모와 주변 소식이 빼곡하게 붙어 있다. 식재료를 구할 곳, 손님들의 요청, 새로 알게 된 소문 등을 정리해 두는 공간이다.','아직 확인하지 못한 소문은 물음표를 붙여 두자. 직접 확인한 정보와 누군가에게 전해 들은 이야기를 구분하는 것이 중요하다.']},
+  ledger:{title:'매출 장부',icon:'📒',paragraphs:['하루 동안 판매한 치킨과 지출을 기록하는 장부다. 재료비와 판매량, 손님들의 반응을 꼼꼼히 적어 두면 어떤 메뉴가 인기 있는지 파악할 수 있다.','가게가 성장할수록 기록해야 할 숫자도 늘어날 것이다. 장부는 이 작은 가게가 얼마나 성장했는지 보여주는 가장 솔직한 기록이다.']}
+ };
+ const item=entries[kind]; if(!item)return;
+ showModal(`<div class="modal-head"><div class="modal-title">${item.icon} ${item.title}</div><button class="close-button" id="close-modal">×</button></div><div class="office-object-modal"><div class="office-object-copy">${item.paragraphs.map(p=>`<p>${p}</p>`).join('')}</div></div><div class="cook-action"><button class="gold-button" id="office-object-close">닫기</button></div>`);
+ document.getElementById('close-modal').onclick=closeModal;
+ document.getElementById('office-object-close').onclick=closeModal;
+}
+
+
+
+const officeCharacters = [
+ {name:'메이린',role:'전직 여신 · 치킨집 직원',image:true,src:'./asset_47.png',basic:'전직 여신. 주인공과 맺은 맹약으로 이세계에 함께 오게 되었으며, 현재는 치킨집 직원으로 일하고 있다.',appearance:'은은한 신성력을 지닌 여신 출신 소녀. 가게에서는 앞치마를 두르고 직원으로 일한다.',food:'달콤한 디저트와 맛있는 음식을 좋아한다.',personality:'츤데레 · 귀찮음이 많음 · 책임감 있음'},
+ {name:'로나',role:'천족 · 메이린의 친구',image:true,src:'./rona.png',basic:'메이린과 친분이 있는 천족. 친구인 메이린이 일하는 치킨집에 관심을 갖고 있다.',appearance:'연보랏빛 은발을 한쪽으로 높게 묶고 끝을 풍성하게 말았다. 주황빛 눈동자와 은빛 왕관, 화려한 흰색 드레스가 특징이다.',food:'아직 알려지지 않았다.',personality:'여유로움 · 장난기 · 친근함'},
+ {name:'카르둔',role:'설원 오크 · 북방 부족 전사',image:true,src:'./asset_48.webp',basic:'혹한의 설원에서 살아온 오크 부족의 전사. 거칠고 호전적인 인상과 달리, 자신이 인정한 상대에게는 의리를 지킨다. 낯선 치킨의 향에 이끌려 가게를 찾기 시작했다.',appearance:'푸른빛이 감도는 회색 피부, 은백색 장발과 굵은 송곳니. 흰 늑대 모피와 가죽 갑주, 부족의 뼈 장신구를 착용한 거구의 남성.',food:'고기와 훈제 요리처럼 묵직한 음식을 선호한다. 바삭한 튀김옷과 육즙 가득한 닭고기에 특히 약하다.',personality:'호쾌함 · 자존심 강함 · 의리파'},
+ {name:'나디라',role:'사막의 정령여왕',image:true,src:'./asset_49.png',basic:'광활한 사막과 오아시스를 다스리는 정령여왕. 오랜 세월 정령의 세계에 머물러 외부 세계의 음식 문화에는 익숙하지 않다. 치킨을 통해 새로운 맛의 세계를 알아간다.',appearance:'부드러운 갈색 머리와 선명한 청록색 눈동자. 보석이 박힌 황금 장신구와 얇은 베일, 흰색과 금색이 어우러진 우아한 의복을 착용한다.',food:'인간 세계의 음식은 거의 경험해 보지 못했다. 처음 접하는 맛과 식감에 호기심이 많다.',personality:'우아함 · 호기심 많음 · 온화한 위엄'},
+ {name:'루비엘',role:'용족 소녀 · 자존심 높은 아가씨',image:true,src:'./asset_50.png',basic:'용의 혈통을 이어받은 당찬 소녀. 이세계의 음식은 형편없다고 투덜대며 살아왔지만, 치킨만큼은 예외가 될지도 모른다.',appearance:'선명한 붉은 머리카락과 붉은 뿔, 황금빛 세로동공. 검붉은 비늘 장식과 작은 날개가 용족의 혈통을 드러낸다.',food:'강한 풍미와 자극적인 맛을 좋아한다. 처음에는 치킨을 평가절하하지만 한입 맛본 뒤에는 추가 주문을 숨기지 못한다.',personality:'도도함 · 승부욕 · 솔직하지 못한 츤데레'},
+ {name:'아이리스',role:'엘프 · 자연주의 비건',image:true,src:'./asset_51.png',basic:'자연과 생명의 순환을 소중히 여기는 엘프. 육류를 먹지 않는 비건이며, 식물성 재료만으로도 훌륭한 요리를 만들 수 있다고 믿는다.',appearance:'백금발 머리 끝에 옅은 민트빛이 감돌고, 맑은 녹색 눈동자와 길고 뾰족한 귀를 지녔다. 흰색과 녹색의 단정한 의복에 잎사귀와 꽃 장식이 어우러진다.',food:'버섯, 허브, 과일, 견과류, 뿌리채소 등 식물성 식재료를 선호한다. 가게의 비건 메뉴 개발에도 관심이 많다.',personality:'온화함 · 신념이 확고함 · 조용한 고집'},
+ {name:'쿠레하',role:'여우수인 · 방랑 미식가',image:true,src:'./asset_52.png',basic:'궁극의 맛을 찾아 세계를 떠도는 여우수인 식객. 수많은 지역의 요리를 맛본 미식가로, 소문난 치킨집의 맛을 직접 확인하기 위해 방문했다.',appearance:'윤기 나는 흑발과 붉은 눈동자, 검은 여우 귀와 풍성한 흰 꼬리. 검붉은 동양풍 오프숄더 의상을 입고 화려한 접부채를 손에 든다.',food:'새로운 식재료와 조리법을 즐기지만 맛에 대한 평가는 냉정하다. 완성도 높은 요리 앞에서는 드물게 진심 어린 감탄을 보인다.',personality:'능글맞음 · 여유로움 · 미식에 엄격함'}
+];
+function openCharacterDirectory(){
+ const renderList=()=>{
+  const cards=officeCharacters.map((c,i)=>`<button type="button" class="office-character-card" data-character-index="${i}">
+   ${c.image?`<img src="${c.src||meirinStandingImages[0]}" alt="${c.name} 일러스트">`:`<span class="office-character-placeholder">?</span>`}
+   <span class="office-character-name">${c.name}</span>
+  </button>`).join('');
+  showModal(`<div class="modal-head"><div class="modal-title compact-category-title">👥 등장인물 소개</div><button class="close-button" id="close-modal">×</button></div>
+   <div class="office-character-modal"><div class="office-character-grid">${cards}</div></div>`);
+  document.querySelector('.modal-panel')?.classList.add('avant-garde-character-panel');
+  document.getElementById('close-modal').onclick=closeModal;
+  document.querySelectorAll('[data-character-index]').forEach(btn=>btn.onclick=()=>renderDetail(Number(btn.dataset.characterIndex)));
+ };
+ const renderDetail=(index)=>{
+  const c=officeCharacters[index];
+  showModal(`<div class="modal-head"><div class="modal-title character-heraldic-title">${["<img class=\"character-heraldry\" alt=\"\" src=\"./asset_53.png\">", "<img class=\"character-heraldry\" alt=\"\" src=\"./asset_53.png\">", "<img class=\"character-heraldry\" alt=\"\" src=\"./asset_54.png\">", "<img class=\"character-heraldry\" alt=\"\" src=\"./asset_55.png\">", "<img class=\"character-heraldry\" alt=\"\" src=\"./asset_56.png\">", "<img class=\"character-heraldry\" alt=\"\" src=\"./asset_57.png\">", "<img class=\"character-heraldry\" alt=\"\" src=\"./asset_58.png\">"][index]}<span>${c.name}</span></div><button class="close-button" id="close-modal">×</button></div>
+   <div class="office-character-detail">
+    
+    <h3>${c.name}</h3>
+    <section class="office-character-section"><h4>[기본정보]</h4><p>${c.basic}${c.personality?'\n성격: '+c.personality:''}</p></section>
+    <section class="office-character-section"><h4>[외형]</h4><p>${c.appearance}</p></section>
+    <section class="office-character-section"><h4>[좋아하는 음식취향]</h4><p>${c.food}</p></section>
+   </div>
+   <div class="office-character-actions"><button class="office-character-back" id="character-back">← 목록으로</button><button class="office-character-back" id="office-object-close">닫기</button></div>`);
+  document.querySelector('.modal-panel')?.classList.add('avant-garde-character-panel');
+  document.getElementById('close-modal').onclick=closeModal;
+  document.getElementById('office-object-close').onclick=closeModal;
+  document.getElementById('character-back').onclick=renderList;
+
+ };
+ renderList();
+}
+
+
+const jukeCover='./asset_59.png';
+const jukeAudio=new Audio();
+jukeAudio.preload='metadata';jukeAudio.volume=.65;jukeAudio.loop=true;
+jukeAudio.src='./asset_60.mp3';
+function jukeTime(t){if(!Number.isFinite(t))return '0:00';return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');}
+function jukeToggle(){tavernAutoPending=false;if(jukeAudio.paused){jukeAudio.play().catch(()=>{const e=document.getElementById('juke-status');if(e)e.textContent='재생할 수 없습니다.';});}else jukeAudio.pause();}
+function jukeSync(){const q=id=>document.getElementById(id);if(!q('juke-disc'))return;const playing=!jukeAudio.paused&&!jukeAudio.ended&&!jukeAudio.seeking&&jukeAudio.readyState>=3;q('juke-disc').classList.toggle('playing',playing);q('juke-arm').classList.toggle('on',playing);q('juke-play').textContent=jukeAudio.paused?'▶':'Ⅱ';q('juke-play').setAttribute('aria-label',jukeAudio.paused?'재생':'일시정지');q('juke-status').textContent=playing?'재생 중':jukeAudio.ended?'재생 완료':jukeAudio.currentTime?'일시정지':'재생 대기';q('juke-seek').max=Number.isFinite(jukeAudio.duration)?jukeAudio.duration:163.608;q('juke-seek').value=jukeAudio.currentTime||0;q('juke-now').textContent=jukeTime(jukeAudio.currentTime);q('juke-end').textContent=jukeTime(jukeAudio.duration||163.608);q('juke-volume').value=jukeAudio.volume;}
+['play','playing','pause','ended','timeupdate','loadedmetadata','durationchange','seeking','seeked','waiting','canplay','volumechange'].forEach(e=>jukeAudio.addEventListener(e,jukeSync));
+function openJukebox(){showModal(`<div class="modal-head"><div class="modal-title">주크박스</div><div class="juke-volume"><span>음량</span><input id="juke-volume" type="range" min="0" max="1" step="0.01" aria-label="음량"></div><button class="close-button" id="close-modal">×</button></div><div class="juke"><div class="juke-kicker">THE TAVERN RECORDS</div><div class="juke-deck"><button class="juke-disc" id="juke-disc" aria-label="레코드 재생 또는 일시정지"><img src="${jukeCover}" alt="메이린 레코드 커버"></button><div class="juke-arm" id="juke-arm"></div></div><div class="juke-title">Chicken Dinner!</div><div class="juke-status" id="juke-status" aria-live="polite"></div><div class="juke-progress"><input id="juke-seek" type="range" min="0" max="163.608" step="0.1" aria-label="재생 위치"><div class="juke-times"><span id="juke-now">0:00</span><span id="juke-end">2:43</span></div></div><div class="juke-controls"><button id="juke-play" aria-label="재생">▶</button></div></div>`);const q=id=>document.getElementById(id);q('close-modal').onclick=closeModal;q('juke-disc').onclick=q('juke-play').onclick=jukeToggle;q('juke-seek').oninput=e=>{if(Number.isFinite(jukeAudio.duration))jukeAudio.currentTime=Number(e.target.value);};q('juke-volume').oninput=e=>jukeAudio.volume=Number(e.target.value);jukeSync();}
+
+let officeDragController;
+function renderOffice(){
+ if(officeDragController)officeDragController.abort();officeDragController=new AbortController();const officeDragSignal=officeDragController.signal;
+ zoneContent.innerHTML=`
+  <div class="zone-heading kitchen-heading office-heading">
+   <div class="heading-main"><div class="zone-title">📜 집무실</div></div>
+  </div>
+  <div class="office-explorer">
+   <div class="office-viewport" id="office-viewport" aria-label="좌우로 둘러보는 집무실">
+    <div class="office-world" id="office-world">
+     <img src="${imgOffice}" alt="목재로 지어진 아늑한 판타지풍 치킨 가게 집무실">
+     <button type="button" class="office-hotspot" style="left:13.3%;top:49%" data-office-object="pact" aria-label="전생 맹약 열기"><svg width="27" height="27" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 4h19v20H9q-5 0-5 4V8q0-4 3-4Z" fill="#e8c78d" stroke="#916139"/><path d="M9 10h12M9 14h12M9 18h8" stroke="#82572f" stroke-width="1.5"/><circle cx="23" cy="24" r="5" fill="#a63e31" stroke="#e4a269"/></svg><span>전생 맹약</span></button>
+     <button class="office-hotspot" style="left:37%;top:39%" data-office-object="map" aria-label="세계지도 열기">🗺️<span>세계지도</span></button>
+     <button class="office-hotspot" style="left:57%;top:39%" data-office-object="board" aria-label="게시판 열기">📌<span>게시판</span></button>
+     <button class="office-hotspot" style="left:64%;top:70%" data-office-object="ledger" aria-label="등장인물 소개 열기">👥<span>인물 소개</span></button>
+     <button class="office-hotspot" style="left:85%;top:58%" data-office-object="jukebox" aria-label="주크박스 열기"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#29221d" stroke="#d6b57b"/><circle cx="16" cy="16" r="10" fill="none" stroke="#8f7654"/><circle cx="16" cy="16" r="5" fill="#d6b57b"/><circle cx="16" cy="16" r="1.5" fill="#29221d"/></svg><span>주크박스</span></button>
+     <button class="office-hotspot" style="left:25%;top:42%" data-office-object="bookshelf" aria-label="책장 열기">📚<span>책장</span></button>
+    </div>
+   </div>
+   <div class="office-pan-controls">
+    <button type="button" id="office-left">← 왼쪽</button>
+    <small>좌우 이동만 가능 · 상하 시점 고정</small>
+    <button type="button" id="office-right">오른쪽 →</button>
+   </div>
+   <div class="office-note">방 안의 지도, 게시판, 책장, 인물 소개 등을 눌러 정보를 확인해 보세요. 이곳은 가게 주인이 직접 사용하는 소박한 목재 집무실입니다.</div>
+  </div>`;
+ const viewport=document.getElementById('office-viewport');
+ const world=document.getElementById('office-world');
+ let offset=0, startX=0, startOffset=0, maxOffset=0, pointer=null, dragged=false, suppressClick=false, frame=0, captureTarget=null;
+ const officeImg=world.querySelector('img');
+ const paint=()=>{frame=0;world.style.transform=`translate3d(${-offset}px,0,0)`;};
+ const moveTo=value=>{offset=Math.min(maxOffset,Math.max(0,value));if(!frame)frame=requestAnimationFrame(paint);};
+ const measure=()=>{if(!viewport.clientHeight||!viewport.clientWidth)return;const natural=officeImg.naturalWidth&&officeImg.naturalHeight?officeImg.naturalWidth/officeImg.naturalHeight:3;const exactWidth=viewport.clientHeight*natural;world.style.width=exactWidth+'px';world.style.aspectRatio=String(natural);maxOffset=Math.max(0,exactWidth-viewport.clientWidth);moveTo(offset);};
+ measure();officeImg.addEventListener('load',measure,{once:true,signal:officeDragSignal});
+ if(window.ResizeObserver){const observer=new ResizeObserver(measure);observer.observe(viewport);officeDragSignal.addEventListener('abort',()=>observer.disconnect(),{once:true});}
+ officeDragSignal.addEventListener('abort',()=>{if(frame)cancelAnimationFrame(frame);},{once:true});
+ viewport.addEventListener('pointerdown',e=>{if(pointer!==null||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;pointer=e.pointerId;startX=e.clientX;startOffset=offset;dragged=false;suppressClick=false;captureTarget=e.target.closest('.office-hotspot')||viewport;try{captureTarget.setPointerCapture(pointer);}catch(_){};});
+ window.addEventListener('pointermove',e=>{if(pointer!==e.pointerId)return;const dx=e.clientX-startX;if(Math.abs(dx)>4&&!dragged){dragged=true;viewport.classList.add('dragging');}if(e.cancelable)e.preventDefault();moveTo(startOffset-dx);},{passive:false,signal:officeDragSignal});
+ const stop=e=>{if(pointer!==e.pointerId)return;if(e.type==='pointerup'){const dx=e.clientX-startX;if(Math.abs(dx)>4)dragged=true;moveTo(startOffset-dx);}suppressClick=dragged||e.type!=='pointerup';pointer=null;viewport.classList.remove('dragging');if(captureTarget&&captureTarget.hasPointerCapture(e.pointerId))captureTarget.releasePointerCapture(e.pointerId);captureTarget=null;};
+ window.addEventListener('pointerup',stop,{signal:officeDragSignal});window.addEventListener('pointercancel',stop,{signal:officeDragSignal});
+ viewport.addEventListener('lostpointercapture',stop);
+ viewport.addEventListener('dragstart',e=>e.preventDefault());
+ viewport.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},true);
+ document.getElementById('office-left').onclick=()=>moveTo(offset-viewport.clientWidth*.72);
+ document.getElementById('office-right').onclick=()=>moveTo(offset+viewport.clientWidth*.72);
+ document.querySelectorAll('[data-office-object]').forEach(button=>button.addEventListener('click',e=>{
+  e.stopPropagation();openOfficeObject(button.dataset.officeObject);
+ }));
+}
+function renderWarehouse(){ zoneContent.innerHTML=''; }
+document.querySelectorAll('.zone-tab').forEach(b=>b.addEventListener('click',()=>{activeZone=b.dataset.zone;renderZone();}));
+(()=>{const rope=document.getElementById('rope-control'),overlay=document.getElementById('launch-overlay');let start=0,dist=0,pointer=null,opening=false;
+function draw(n){dist=Math.max(0,Math.min(130,n));rope.style.setProperty('--pull',dist+'px');rope.setAttribute('aria-valuenow',Math.min(100,Math.round(dist/90*100)));}
+function enter(){if(opening)return;opening=true;rope.classList.remove('dragging');draw(130);overlay.classList.add('opening');setTimeout(()=>{const main=document.getElementById('main-screen');main.classList.remove('hidden');activeZone='kitchen';renderZone();requestAnimationFrame(()=>requestAnimationFrame(()=>main.classList.add('entered')));setTimeout(()=>{document.getElementById('shop-screen').classList.add('hidden');overlay.classList.remove('show','opening');overlay.setAttribute('aria-hidden','true');},700);},450);}
+rope.addEventListener('pointerdown',e=>{if(opening||!overlay.classList.contains('show')||pointer!==null)return;pointer=e.pointerId;start=e.clientY;rope.setPointerCapture(pointer);rope.classList.add('dragging');e.preventDefault();});
+rope.addEventListener('pointermove',e=>{if(e.pointerId===pointer)draw(e.clientY-start);});
+rope.addEventListener('pointerup',e=>{if(e.pointerId!==pointer)return;pointer=null;rope.classList.remove('dragging');if(dist>=90)enter();else draw(0);});
+rope.addEventListener('pointercancel',()=>{pointer=null;rope.classList.remove('dragging');if(!opening)draw(0);});
+rope.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&!opening){e.preventDefault();draw(dist+30);if(dist>=90)enter();}});
+})();
+</script>
+
+<script>(()=>{const art={"🍳": "<ellipse cx=\"29\" cy=\"35\" rx=\"22\" ry=\"18\" fill=\"#463d32\"/><path d=\"M45 25L61 9\" stroke=\"#9d784b\" stroke-width=\"9\" stroke-linecap=\"round\"/><ellipse cx=\"29\" cy=\"32\" rx=\"15\" ry=\"12\" fill=\"#fff0cf\"/><circle cx=\"31\" cy=\"32\" r=\"7\" fill=\"#e7a33c\"/>", "📜": "<path d=\"M14 10H51V49H14Z\" fill=\"#e5c895\"/><path d=\"M14 10Q2 10 8 20H43Q55 20 51 10M14 49Q9 59 21 59H54Q62 49 51 49\" fill=\"#c69d62\"/><path d=\"M20 26H44M20 33H40M20 40H35\" stroke=\"#775233\" stroke-width=\"2\"/>", "📦": "<path d=\"M7 20L32 7 57 20V49L32 61 7 49Z\" fill=\"#a87946\"/><path d=\"M7 20L32 33 57 20M32 33V61M19 14L44 27V40\" fill=\"none\" stroke=\"#ebc68b\" stroke-width=\"4\"/>", "📖": "<path d=\"M32 15Q18 5 5 12V51Q19 45 32 56Q45 45 59 51V12Q45 5 32 15Z\" fill=\"#ead4a8\"/><path d=\"M32 15V56M11 22L25 25M11 30L25 33M39 25L53 22M39 33L53 30\" stroke=\"#89633c\" stroke-width=\"2\"/>", "📚": "<rect x=\"7\" y=\"10\" width=\"49\" height=\"13\" rx=\"2\" fill=\"#8a5142\"/><rect x=\"12\" y=\"25\" width=\"46\" height=\"13\" rx=\"2\" fill=\"#64745a\"/><rect x=\"5\" y=\"40\" width=\"50\" height=\"15\" rx=\"2\" fill=\"#a27a45\"/><path d=\"M14 16H49M19 31H51M12 47H48\" stroke=\"#e6c78e\" stroke-width=\"3\"/>", "🗺": "<path d=\"M5 14L22 7 42 15 59 8V51L42 58 22 50 5 57Z\" fill=\"#e1c28b\"/><path d=\"M22 7V50M42 15V58\" stroke=\"#9b794b\"/><path d=\"M10 24L19 17 29 25 24 37 14 40ZM37 23L49 18 55 32 45 44 36 37Z\" fill=\"#74866a\"/>", "📌": "<path d=\"M10 7H54V57H10Z\" fill=\"#986b42\"/><path d=\"M17 13H47V49H17Z\" fill=\"#ead1a1\"/><circle cx=\"32\" cy=\"16\" r=\"5\" fill=\"#a64f39\"/><path d=\"M23 27H42M23 34H39M23 41H35\" stroke=\"#805e3d\" stroke-width=\"2\"/>", "👥": "<circle cx=\"23\" cy=\"20\" r=\"10\" fill=\"#d4ad79\"/><circle cx=\"44\" cy=\"24\" r=\"8\" fill=\"#e4c595\"/><path d=\"M5 53V44Q23 25 41 44V53Z\" fill=\"#77836a\"/><path d=\"M39 53V40Q50 31 59 44V53Z\" fill=\"#a16e48\"/>", "🔥": "<path d=\"M32 4Q53 24 49 36Q59 57 32 60Q5 57 13 36Q12 25 24 17L23 33Q36 22 32 4Z\" fill=\"#c76a38\"/><path d=\"M32 29Q47 47 32 55Q18 49 32 29Z\" fill=\"#f5ce79\"/>", "🌿": "<path d=\"M13 57Q31 30 53 9\" stroke=\"#a6b17a\" stroke-width=\"4\" fill=\"none\"/><path d=\"M22 42Q2 39 8 21Q28 22 22 42M32 31Q25 8 43 7Q49 23 32 31M34 35Q54 20 59 35Q47 49 34 35\" fill=\"#82966b\"/>", "🍗": "<path d=\"M28 37L10 54\" stroke=\"#e8d5af\" stroke-width=\"10\" stroke-linecap=\"round\"/><circle cx=\"9\" cy=\"53\" r=\"7\" fill=\"#f2dfbd\"/><path d=\"M23 40Q10 24 28 12Q50 0 57 22Q62 40 40 47Z\" fill=\"#c58a46\"/><path d=\"M29 19Q42 10 48 20\" stroke=\"#edbd72\" stroke-width=\"4\" fill=\"none\"/>", "✎": "<path d=\"M9 55L15 38 48 5 59 16 26 49Z\" fill=\"#d4ad72\"/><path d=\"M9 55L15 38 26 49Z\" fill=\"#f0d9b0\"/><path d=\"M9 55L13 45 19 51Z\" fill=\"#49362a\"/>", "💎": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "🫐": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "🌋": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "🏜": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "🧄": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "📒": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "🧀": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "🍄": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "🍋": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "🌶": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "👤": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "🌸": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "🍯": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>", "💨": "<path d=\"M32 5L54 22 46 50 32 60 18 50 10 22Z\" fill=\"#b18b54\"/><path d=\"M32 12L46 25 32 49 18 25Z\" fill=\"#ead2a0\"/><path d=\"M32 12V49M18 25H46\" stroke=\"#8d6b40\" fill=\"none\"/>"};function paint(root){if(!root||root.nodeType!==1||root.closest('script,style,textarea,input,svg'))return;const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let nodes=[],n;while(n=walker.nextNode())if(!n.parentElement.closest('script,style,textarea,input,svg')&&Array.from(n.data).some(c=>art[c]))nodes.push(n);for(const t of nodes){let f=document.createDocumentFragment();for(const c of Array.from(t.data)){if(c==='\ufe0f')continue;if(!art[c]){f.append(c);continue}let i=document.createElement('img');i.className='inn-icon';i.alt='';i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+art[c]+'</svg>');f.append(i)}t.replaceWith(f)}}paint(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')paint(m.target.parentElement);else for(const n of m.addedNodes){if(n.nodeType===1)paint(n);else if(n.nodeType===3)paint(n.parentElement)}}}).observe(document.body,{childList:true,subtree:true,characterData:true})})();</script></body>
+</html>
